@@ -1,0 +1,499 @@
+import XCTest
+import SwiftData
+import WeatherKit
+import IsobarCore
+@testable import Isobar
+
+// MARK: - Fakes
+
+final class Locked<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Value
+    init(_ value: Value) { self.value = value }
+    func withLock<R>(_ body: (inout Value) -> R) -> R {
+        lock.lock(); defer { lock.unlock() }
+        return body(&value)
+    }
+    var current: Value { withLock { $0 } }
+}
+
+final class FakeWeatherSource: WeatherSource {
+    struct State {
+        var pressure: @Sendable (Date) -> Double = { _ in 1016 }
+        var error: (any Error)?
+        var delay: Duration = .zero
+        var bundleCalls = 0
+        var hourlyCalls: [(from: Date, to: Date)] = []
+    }
+    let state = Locked(State())
+
+    var bundleCalls: Int { state.current.bundleCalls }
+    var hourlyCalls: [(from: Date, to: Date)] { state.current.hourlyCalls }
+    func set(_ body: (inout State) -> Void) { state.withLock(body) }
+
+    private static func hours(from: Date, to: Date) -> [Date] {
+        let start = (from.timeIntervalSince1970 / 3600).rounded(.up) * 3600
+        return stride(from: start, through: to.timeIntervalSince1970, by: 3600).map { Date(timeIntervalSince1970: $0) }
+    }
+
+    func refreshBundle(cell: LocationCell, now: Date) async throws -> (current: Double, hourly: [(Date, Double)]) {
+        let s = state.withLock { s -> State in s.bundleCalls += 1; return s }
+        if s.delay > .zero { try await Task.sleep(for: s.delay) }
+        if let error = s.error { throw error }
+        let hourly = Self.hours(from: now.addingTimeInterval(-24 * 3600), to: now.addingTimeInterval(48 * 3600))
+        return (s.pressure(now), hourly.map { ($0, s.pressure($0)) })
+    }
+
+    func hourlyPressure(cell: LocationCell, from: Date, to: Date) async throws -> [(date: Date, hPa: Double)] {
+        let s = state.withLock { s -> State in s.hourlyCalls.append((from, to)); return s }
+        if let error = s.error { throw error }
+        return Self.hours(from: from, to: to).map { (date: $0, hPa: s.pressure($0)) }
+    }
+
+    func currentPressure(cell: LocationCell) async throws -> Double {
+        if let error = state.current.error { throw error }
+        return 1016
+    }
+}
+
+final class FakeNotifier: NotificationScheduling {
+    let calls = Locked<[[PlannedAlert]]>([])
+    func replaceAll(with alerts: [PlannedAlert]) async { calls.withLock { $0.append(alerts) } }
+    func requestAuthorization() async -> Bool { true }
+}
+
+final class TestClock: @unchecked Sendable {
+    private let box: Locked<Date>
+    init(_ date: Date) { box = Locked(date) }
+    var now: Date {
+        get { box.current }
+        set { box.withLock { $0 = newValue } }
+    }
+}
+
+// MARK: - Tests
+
+@MainActor
+final class RefreshCoordinatorTests: XCTestCase {
+    private var dir: URL!
+    private var store: SnapshotStore!
+    private var container: ModelContainer!
+    private var source: FakeWeatherSource!
+    private var notifier: FakeNotifier!
+    private var clock: TestClock!
+    private var calendar: Calendar!
+    /// 2027-01-05 10:00 America/Chicago.
+    private var t0: Date!
+
+    private let austin = LocationCell(latitude: 30.27, longitude: -97.74)
+    private let dallas = LocationCell(latitude: 32.78, longitude: -96.80)
+    private let austinNorth = LocationCell(latitude: 30.31, longitude: -97.72)
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("isobar-refresh-\(UUID().uuidString)")
+        store = SnapshotStore(directory: dir)
+        container = try SharedModelContainer.make(inMemory: true)
+        source = FakeWeatherSource()
+        notifier = FakeNotifier()
+        calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Chicago")!
+        t0 = calendar.date(from: DateComponents(year: 2027, month: 1, day: 5, hour: 10))!
+        clock = TestClock(t0)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    private func makeCoordinator() -> RefreshCoordinator {
+        let clock = self.clock!
+        return RefreshCoordinator(source: source, store: store, modelContainer: container,
+                                  notifier: notifier, now: { clock.now }, calendar: calendar)
+    }
+
+    /// Flat 1016 hPa, then a linear drop of `amount` over 10 h starting tomorrow 12:00 local (t0 + 26 h).
+    private func useDrop(_ amount: Double) {
+        let start = t0.addingTimeInterval(26 * 3600)
+        source.set { $0.pressure = { t in
+            let h = t.timeIntervalSince(start) / 3600
+            return 1016 - amount * min(max(h, 0), 10) / 10
+        } }
+    }
+
+    private func allSamples() throws -> [PressureSample] {
+        try container.mainContext.fetch(FetchDescriptor<PressureSample>(sortBy: [SortDescriptor(\.date)]))
+    }
+
+    private func assertHourlyContiguous(_ series: [PressurePoint], file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertFalse(series.isEmpty, file: file, line: line)
+        for (a, b) in zip(series, series.dropFirst()) {
+            XCTAssertEqual(b.date.timeIntervalSince(a.date), 3600, "one sample per hour, strictly increasing", file: file, line: line)
+            XCTAssertEqual(a.segment, b.segment, file: file, line: line)
+        }
+        for p in series {
+            XCTAssertEqual(p.date.timeIntervalSince1970.truncatingRemainder(dividingBy: 3600), 0, file: file, line: line)
+        }
+    }
+
+    private func setLocation(_ cell: LocationCell, _ name: String) {
+        store.location = StoredLocation(cell: cell, placeName: name, isManual: true)
+    }
+
+    // MARK: Review focus
+
+    func testNoLocationProducesNeedsLocationState() async {
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .foreground)
+        XCTAssertEqual(coordinator.state, .needsLocation)
+        XCTAssertEqual(source.bundleCalls, 0)
+        XCTAssertTrue(notifier.calls.current.isEmpty)
+        XCTAssertNil(store.snapshot)
+    }
+
+    func testRefreshWritesSnapshotAndSchedulesHighAlertForFreeUser() async throws {
+        setLocation(austin, "Austin, TX")
+        useDrop(7)
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+
+        XCTAssertEqual(coordinator.state, .ready)
+        let snap = try XCTUnwrap(store.snapshot)
+        XCTAssertEqual(snap.fetchedAt, t0)
+        XCTAssertEqual(snap.cell, austin)
+        XCTAssertEqual(snap.placeName, "Austin, TX")
+        XCTAssertEqual(snap.currentHPa, 1016)
+        XCTAssertNil(snap.personalThreshold)
+        XCTAssertTrue(snap.windows.contains { $0.peak == .high })
+        assertHourlyContiguous(snap.series)
+        XCTAssertGreaterThanOrEqual(snap.series.first!.date, t0.addingTimeInterval(-7 * 86_400))
+        XCTAssertLessThanOrEqual(snap.series.last!.date, t0.addingTimeInterval(48 * 3600))
+
+        let calls = notifier.calls.current
+        XCTAssertEqual(calls.count, 1)
+        XCTAssertEqual(calls[0].count, 1)
+        let alert = try XCTUnwrap(calls[0].first)
+        XCTAssertTrue(alert.id.hasPrefix("isobar.window."))
+        XCTAssertGreaterThan(alert.fireDate, t0)
+        XCTAssertEqual(store.scheduledAlerts, [alert.id: alert.fireDate])
+        XCTAssertEqual(store.budget.count, 1)
+        XCTAssertEqual(source.bundleCalls, 1)
+    }
+
+    func testProGetsModerateAlertsAndSummary() async throws {
+        setLocation(austin, "Austin, TX")
+        useDrop(4)
+        store.isPro = true
+        var settings = AlertSettings()
+        settings.morningSummaryHour = 8
+        store.alertSettings = settings
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+
+        let snap = try XCTUnwrap(store.snapshot)
+        XCTAssertFalse(snap.windows.isEmpty)
+        XCTAssertTrue(snap.windows.allSatisfy { $0.peak == .moderate })
+        let alerts = try XCTUnwrap(notifier.calls.current.last)
+        XCTAssertEqual(alerts.filter { $0.id.hasPrefix("isobar.window.") }.count, 1)
+        XCTAssertEqual(alerts.filter { $0.id.hasPrefix("isobar.summary.") }.count, 1)
+        XCTAssertEqual(Set(store.scheduledAlerts.keys), Set(alerts.map(\.id)))
+    }
+
+    func testFreeUserGetsNoModerateAlertOrSummary() async throws {
+        setLocation(austin, "Austin, TX")
+        useDrop(4)
+        var settings = AlertSettings()
+        settings.morningSummaryHour = 8
+        store.alertSettings = settings
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+
+        XCTAssertFalse(try XCTUnwrap(store.snapshot).windows.isEmpty)
+        XCTAssertEqual(notifier.calls.current, [[]])
+        XCTAssertTrue(store.scheduledAlerts.isEmpty)
+    }
+
+    func testFetchFailureKeepsSnapshotAndNotifications() async throws {
+        setLocation(austin, "Austin, TX")
+        let previous = ForecastSnapshot(
+            fetchedAt: t0.addingTimeInterval(-3 * 3600), cell: austin, placeName: "Austin, TX",
+            series: [PressurePoint(date: t0.addingTimeInterval(-3 * 3600), hPa: 1012, segment: 0)],
+            currentHPa: 1012, headline: Headline(level: .low, start: nil, drop12: 0),
+            windows: [], personalThreshold: nil)
+        store.snapshot = previous
+        let fire = t0.addingTimeInterval(5 * 3600)
+        store.scheduledAlerts = ["isobar.window.2027-01-05T21:00:00Z": fire]
+        source.set { $0.error = URLError(.notConnectedToInternet) }
+
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+
+        XCTAssertTrue(notifier.calls.current.isEmpty)
+        XCTAssertEqual(store.snapshot, previous)
+        XCTAssertEqual(store.scheduledAlerts, ["isobar.window.2027-01-05T21:00:00Z": fire])
+        guard case .failed = coordinator.state else { return XCTFail("expected .failed, got \(coordinator.state)") }
+    }
+
+    // MARK: Budget and staleness
+
+    func testForegroundWithinHourDoesNotFetch() async {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        XCTAssertEqual(source.bundleCalls, 1)
+
+        clock.now = t0.addingTimeInterval(30 * 60)
+        await coordinator.refresh(reason: .foreground)
+        XCTAssertEqual(source.bundleCalls, 1)
+        XCTAssertEqual(coordinator.state, .ready)
+        XCTAssertEqual(store.snapshot?.fetchedAt, t0)
+
+        clock.now = t0.addingTimeInterval(61 * 60)
+        await coordinator.refresh(reason: .foreground)
+        XCTAssertEqual(source.bundleCalls, 2)
+    }
+
+    func testBudgetExhaustedSkipsFetch() async {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        XCTAssertEqual(source.bundleCalls, 1)
+
+        clock.now = t0.addingTimeInterval(2 * 3600)
+        var exhausted = CallBudget()
+        for _ in 0..<12 { exhausted.record(now: clock.now, calendar: calendar) }
+        store.budget = exhausted
+
+        await coordinator.refresh(reason: .userPull)
+        XCTAssertEqual(source.bundleCalls, 1)
+        XCTAssertEqual(store.budget, exhausted)
+        XCTAssertEqual(coordinator.state, .ready)
+        XCTAssertEqual(store.snapshot?.fetchedAt, t0, "recompute keeps the age of the data")
+        XCTAssertEqual(notifier.calls.current.count, 2, "recompute still replans alerts")
+    }
+
+    func testConcurrentRefreshesShareOneFetch() async {
+        setLocation(austin, "Austin, TX")
+        source.set { $0.delay = .milliseconds(100) }
+        let coordinator = makeCoordinator()
+        async let first: Void = coordinator.refresh(reason: .foreground)
+        async let second: Void = coordinator.refresh(reason: .userPull)
+        _ = await (first, second)
+        XCTAssertEqual(source.bundleCalls, 1)
+        XCTAssertEqual(store.budget.count, 1)
+        XCTAssertEqual(notifier.calls.current.count, 1)
+    }
+
+    // MARK: Segments
+
+    func testLocationJumpStartsNewSegment() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+
+        setLocation(dallas, "Dallas, TX")
+        clock.now = t0.addingTimeInterval(2 * 3600)
+        await coordinator.refresh(reason: .locationChanged)
+
+        XCTAssertEqual(Set(try allSamples().map(\.segment)), [0, 1])
+        let snap = try XCTUnwrap(store.snapshot)
+        XCTAssertEqual(snap.cell, dallas)
+        assertHourlyContiguous(snap.series)
+        XCTAssertTrue(snap.series.allSatisfy { $0.segment == 1 })
+    }
+
+    func testReturningToEarlierCityStartsNewSegment() async throws {
+        let coordinator = makeCoordinator()
+        setLocation(austin, "Austin, TX")
+        await coordinator.refresh(reason: .userPull)
+        setLocation(dallas, "Dallas, TX")
+        clock.now = t0.addingTimeInterval(2 * 3600)
+        await coordinator.refresh(reason: .locationChanged)
+        setLocation(austin, "Austin, TX")
+        clock.now = t0.addingTimeInterval(4 * 3600)
+        await coordinator.refresh(reason: .locationChanged)
+
+        XCTAssertEqual(Set(try allSamples().map(\.segment)), [0, 1, 2])
+        let snap = try XCTUnwrap(store.snapshot)
+        assertHourlyContiguous(snap.series)
+        XCTAssertTrue(snap.series.allSatisfy { $0.segment == 2 })
+        XCTAssertEqual(snap.series.count, 73, "now − 24 h … now + 48 h of the new segment only")
+    }
+
+    func testSmallMoveKeepsSegmentAndOneSamplePerHour() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        setLocation(austinNorth, "Austin, TX")
+        clock.now = t0.addingTimeInterval(3 * 3600)
+        await coordinator.refresh(reason: .locationChanged)
+
+        let samples = try allSamples()
+        XCTAssertEqual(Set(samples.map(\.segment)), [0])
+        let hours = samples.map { Int($0.date.timeIntervalSince1970 / 3600) }
+        XCTAssertEqual(hours.count, Set(hours).count, "no two samples share an hour within a segment")
+        let snap = try XCTUnwrap(store.snapshot)
+        assertHourlyContiguous(snap.series)
+        XCTAssertEqual(snap.series.first?.date, t0.addingTimeInterval(-24 * 3600))
+        XCTAssertEqual(snap.series.last?.date, t0.addingTimeInterval(51 * 3600))
+    }
+
+    func testNewerFetchOverwritesSameCellAndHour() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        source.set { $0.pressure = { _ in 1009 } }
+        clock.now = t0.addingTimeInterval(2 * 3600)
+        await coordinator.refresh(reason: .userPull)
+
+        let samples = try allSamples()
+        let atT0 = samples.filter { $0.date == t0 }
+        XCTAssertEqual(atT0.count, 1)
+        XCTAssertEqual(atT0.first?.hPa, 1009)
+    }
+
+    // MARK: Alert bookkeeping
+
+    func testDeliveredAlertIsKeptAndNotRescheduled() async throws {
+        setLocation(austin, "Austin, TX")
+        useDrop(7)
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        let alert = try XCTUnwrap(notifier.calls.current.last?.first)
+
+        clock.now = alert.fireDate.addingTimeInterval(3600)
+        await coordinator.refresh(reason: .userPull)
+        let second = try XCTUnwrap(notifier.calls.current.last)
+        XCTAssertFalse(second.contains { $0.id == alert.id }, "a delivered window is never scheduled again")
+        XCTAssertEqual(store.scheduledAlerts[alert.id], alert.fireDate)
+
+        clock.now = alert.fireDate.addingTimeInterval(4 * 86_400)
+        await coordinator.refresh(reason: .userPull)
+        XCTAssertNil(store.scheduledAlerts[alert.id], "delivered entries older than 3 days are pruned")
+    }
+
+    func testPendingAlertIsNotTreatedAsDelivered() async throws {
+        setLocation(austin, "Austin, TX")
+        useDrop(7)
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        let alert = try XCTUnwrap(notifier.calls.current.last?.first)
+
+        clock.now = t0.addingTimeInterval(2 * 3600)
+        await coordinator.refresh(reason: .userPull)
+        XCTAssertEqual(notifier.calls.current.last?.map(\.id), [alert.id], "a pending alert is planned again, not lost")
+    }
+
+    // MARK: Backfill and learning
+
+    func testBackfillIfNeededFetchesFourteenDaysOnce() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        await coordinator.backfillIfNeeded(cell: austin)
+
+        XCTAssertEqual(source.hourlyCalls.count, 1)
+        XCTAssertEqual(source.hourlyCalls.first?.from, t0.addingTimeInterval(-14 * 86_400))
+        XCTAssertEqual(source.hourlyCalls.first?.to, t0)
+        let samples = try allSamples()
+        XCTAssertEqual(samples.first?.date, t0.addingTimeInterval(-14 * 86_400))
+        XCTAssertEqual(Set(samples.map(\.segment)), [0])
+        XCTAssertEqual(store.budget.count, 2)
+
+        await coordinator.backfillIfNeeded(cell: austin)
+        XCTAssertEqual(source.hourlyCalls.count, 1)
+    }
+
+    func testBackfillForHeadacheDateFetchesOnlyWhenMissing() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        await coordinator.backfillIfNeeded(cell: austin)
+        XCTAssertEqual(source.hourlyCalls.count, 1)
+
+        await coordinator.backfill(for: t0.addingTimeInterval(-3 * 86_400))
+        XCTAssertEqual(source.hourlyCalls.count, 1, "samples already cover that date")
+
+        let old = t0.addingTimeInterval(-20 * 86_400)
+        await coordinator.backfill(for: old)
+        XCTAssertEqual(source.hourlyCalls.count, 2)
+        let samples = try allSamples()
+        XCTAssertTrue(samples.contains { abs($0.date.timeIntervalSince(old)) < 3600 })
+    }
+
+    func testProSnapshotUsesLearnedThreshold() async throws {
+        // A 6 hPa fall over 6 h every 72 h, bottoming out at t0 − 12 h + k·72 h; a headache at each bottom.
+        let bottom = t0.addingTimeInterval(-12 * 3600)
+        source.set { $0.pressure = { t in
+            let period = 72.0
+            var s = (t.timeIntervalSince(bottom) / 3600).truncatingRemainder(dividingBy: period)
+            if s < 0 { s += period }
+            return s < 66 ? 1010 + 6 * s / 66 : 1016 - (s - 66)
+        } }
+        let context = container.mainContext
+        for k in 0..<5 {
+            context.insert(HeadacheEntry(date: bottom.addingTimeInterval(-Double(k) * 72 * 3600), severity: 2, cell: austin))
+        }
+        try context.save()
+        setLocation(austin, "Austin, TX")
+        store.isPro = true
+
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        await coordinator.backfillIfNeeded(cell: austin)
+        clock.now = t0.addingTimeInterval(2 * 3600)
+        await coordinator.refresh(reason: .userPull)
+        XCTAssertEqual(store.snapshot?.personalThreshold, 6.0)
+
+        store.isPro = false
+        await coordinator.refresh(reason: .userPull)
+        XCTAssertNil(store.snapshot?.personalThreshold, "free users get the general thresholds")
+    }
+
+    // MARK: Weather sources
+
+    func testMockWeatherHasOneHighWindowTomorrowAfternoon() async throws {
+        let mock = MockWeatherSource(calendar: calendar)
+        let bundle = try await mock.refreshBundle(cell: austin, now: t0)
+        let series = bundle.hourly.map { PressurePoint(date: $0.0, hPa: $0.1, segment: 0) }
+        let classifier = RiskClassifier(personalThreshold: nil)
+        let windows = RiskWindows.find(series: series, levels: classifier.levels(for: series))
+        XCTAssertEqual(windows.count, 1)
+        let window = try XCTUnwrap(windows.first)
+        XCTAssertEqual(window.peak, .high)
+        let noon = t0.addingTimeInterval(26 * 3600)
+        XCTAssertGreaterThanOrEqual(window.start, noon)
+        XCTAssertLessThanOrEqual(window.start, noon.addingTimeInterval(10 * 3600))
+        XCTAssertEqual(bundle.hourly.first?.0, t0.addingTimeInterval(-24 * 3600))
+        XCTAssertEqual(bundle.hourly.last?.0, t0.addingTimeInterval(48 * 3600))
+    }
+
+    func testFailingMockThrows() async {
+        do {
+            _ = try await MockWeatherSource(failing: true, calendar: calendar).refreshBundle(cell: austin, now: t0)
+            XCTFail("expected an error")
+        } catch {}
+    }
+
+    func testFallbackUsesMockOnAuthorizationError() async throws {
+        let primary = FakeWeatherSource()
+        primary.set { $0.error = NSError(domain: "WeatherDaemon.WDSJWTAuthenticatorServiceListener.Errors", code: 2) }
+        let fallback = FallbackWeatherSource(primary: primary, fallback: MockWeatherSource(calendar: calendar))
+        let bundle = try await fallback.refreshBundle(cell: austin, now: t0)
+        XCTAssertEqual(bundle.hourly.count, 73)
+
+        primary.set { $0.error = WeatherError.permissionDenied }
+        _ = try await fallback.refreshBundle(cell: austin, now: t0)
+    }
+
+    func testFallbackRethrowsOtherErrors() async {
+        let primary = FakeWeatherSource()
+        primary.set { $0.error = URLError(.notConnectedToInternet) }
+        let fallback = FallbackWeatherSource(primary: primary, fallback: MockWeatherSource(calendar: calendar))
+        do {
+            _ = try await fallback.refreshBundle(cell: austin, now: t0)
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertEqual((error as? URLError)?.code, .notConnectedToInternet)
+        }
+    }
+}

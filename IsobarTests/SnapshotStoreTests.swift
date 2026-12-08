@@ -78,6 +78,30 @@ final class SnapshotStoreTests: XCTestCase {
         XCTAssertTrue(store.headacheKinds.isEmpty)
     }
 
+    func testUpdateIsAtomicAcrossThreads() {
+        let store = SnapshotStore(directory: dir)
+        DispatchQueue.concurrentPerform(iterations: 50) { i in
+            store.update { fields in
+                fields.budget.count += 1
+                fields.scheduledAlerts["isobar.window.\(i)"] = Date(timeIntervalSince1970: Double(i))
+            }
+        }
+        XCTAssertEqual(store.budget.count, 50)
+        XCTAssertEqual(store.scheduledAlerts.count, 50)
+    }
+
+    func testUpdateReturnsBodyResultAndLeavesOtherKeys() {
+        let store = SnapshotStore(directory: dir)
+        store.unit = .mmHg
+        let result = store.update { fields -> Int in
+            fields.isPro = true
+            return 7
+        }
+        XCTAssertEqual(result, 7)
+        XCTAssertTrue(store.isPro)
+        XCTAssertEqual(store.unit, .mmHg)
+    }
+
     func testInMemoryModelContainerSampleKeyUnique() throws {
         let container = try SharedModelContainer.make(inMemory: true)
         let ctx = ModelContext(container)

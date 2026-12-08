@@ -1,0 +1,236 @@
+import Foundation
+import SwiftData
+import WidgetKit
+import IsobarCore
+import os
+
+/// Fetch → persist → snapshot → plan alerts → reload widgets.
+@MainActor @Observable
+final class RefreshCoordinator {
+    enum State: Equatable {
+        case idle, loading, needsLocation, ready, failed(String)
+    }
+
+    enum Reason: Sendable {
+        case foreground, background, userPull, locationChanged
+    }
+
+    private(set) var state: State = .idle
+
+    @ObservationIgnored private let source: any WeatherSource
+    @ObservationIgnored private let store: SnapshotStore
+    @ObservationIgnored private let modelContainer: ModelContainer
+    @ObservationIgnored private let notifier: any NotificationScheduling
+    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private var inFlight: Task<Void, Never>?
+
+    private static let log = Logger(subsystem: "com.isobar.app", category: "refresh")
+    private static let pastWindow: TimeInterval = 7 * 86_400
+    private static let futureWindow: TimeInterval = 48 * 3600
+    private static let learningWindow: TimeInterval = 90 * 86_400 + 12 * 3600
+    private static let backfillWindow: TimeInterval = 14 * 86_400
+    private static let deliveredRetention: TimeInterval = 3 * 86_400
+
+    init(source: any WeatherSource, store: SnapshotStore, modelContainer: ModelContainer,
+         notifier: any NotificationScheduling, now: @escaping () -> Date = Date.init,
+         calendar: Calendar = .current) {
+        self.source = source
+        self.store = store
+        self.modelContainer = modelContainer
+        self.notifier = notifier
+        self.now = now
+        self.calendar = calendar
+    }
+
+    /// The app's coordinator: WeatherKit (or the mock, see `WeatherSources`), the App Group
+    /// store and local notifications.
+    static func live(modelContainer: ModelContainer) -> RefreshCoordinator {
+        RefreshCoordinator(source: WeatherSources.makeDefault(), store: .shared,
+                           modelContainer: modelContainer, notifier: UNNotificationScheduler())
+    }
+
+    private var history: PressureHistory { PressureHistory(context: modelContainer.mainContext) }
+
+    // MARK: Refresh
+
+    /// Runs one refresh at a time. A call made while one is running waits for it and returns,
+    /// except `.locationChanged`, which then runs its own pass for the new location.
+    func refresh(reason: Reason) async {
+        if let running = inFlight {
+            await running.value
+            guard reason == .locationChanged else { return }
+            while let next = inFlight { await next.value }
+        }
+        let task = Task {
+            await self.run(reason)
+            self.inFlight = nil
+        }
+        inFlight = task
+        await task.value
+    }
+
+    private func run(_ reason: Reason) async {
+        guard let location = store.location else {
+            state = .needsLocation
+            return
+        }
+        let now = self.now()
+        let previous = store.snapshot
+        let lastFetch = previous?.cell == location.cell ? previous?.fetchedAt : nil
+        let fresh = reason == .foreground && !CallBudget.isStale(lastFetch: lastFetch, now: now)
+
+        var fetched: Double?
+        if !fresh && reserveCall(now: now) {
+            state = .loading
+            do {
+                let bundle = try await source.refreshBundle(cell: location.cell, now: now)
+                let segment = try history.segment(for: location.cell)
+                try history.upsert(bundle.hourly, cell: location.cell, segment: segment, source: "forecast")
+                fetched = bundle.current
+            } catch {
+                Self.log.error("Refresh failed: \(error.localizedDescription, privacy: .public)")
+                state = .failed(String(localized: "Couldn't update the forecast. Showing the last one."))
+                return
+            }
+        }
+
+        do {
+            try await recompute(location: location, now: now, previous: previous, fetchedCurrent: fetched)
+        } catch {
+            Self.log.error("Recompute failed: \(error.localizedDescription, privacy: .public)")
+            state = .failed(String(localized: "Couldn't update the forecast. Showing the last one."))
+        }
+    }
+
+    private enum RecomputeError: Error { case noData }
+
+    /// Steps 5–9: learn, classify, write the snapshot, plan alerts, reload widgets.
+    /// Without a fetch it reuses the stored samples and the previous snapshot's age.
+    private func recompute(location: StoredLocation, now: Date, previous: ForecastSnapshot?,
+                           fetchedCurrent: Double?) async throws {
+        let history = self.history
+        let segment = try history.segment(for: location.cell)
+        let series = try history.series(segment: segment, from: now.addingTimeInterval(-Self.pastWindow),
+                                        to: now.addingTimeInterval(Self.futureWindow))
+        let currentHPa: Double
+        let fetchedAt: Date
+        if let fetchedCurrent {
+            currentHPa = fetchedCurrent
+            fetchedAt = now
+        } else if let previous, !series.isEmpty {
+            currentHPa = previous.cell == location.cell
+                ? previous.currentHPa
+                : series.last(where: { $0.date <= now })?.hPa ?? previous.currentHPa
+            fetchedAt = previous.fetchedAt
+        } else {
+            throw RecomputeError.noData
+        }
+
+        let isPro = store.isPro
+        let learning = try history.allSegments(from: now.addingTimeInterval(-Self.learningWindow), to: now)
+        let headaches = try modelContainer.mainContext.fetch(FetchDescriptor<HeadacheEntry>()).map(\.date)
+        let learned = ThresholdLearner.learn(series: learning, headaches: headaches, now: now).threshold
+        let threshold = isPro ? learned : nil
+
+        let classifier = RiskClassifier(personalThreshold: threshold)
+        let windows = RiskWindows.find(series: series, levels: classifier.levels(for: series))
+        let headline = HeadlineRisk.compute(series: series, classifier: classifier, now: now)
+        store.snapshot = ForecastSnapshot(
+            fetchedAt: fetchedAt, cell: location.cell, placeName: location.placeName, series: series,
+            currentHPa: currentHPa, headline: headline, windows: windows, personalThreshold: threshold)
+
+        await scheduleAlerts(windows: windows, isPro: isPro, now: now)
+        WidgetCenter.shared.reloadAllTimelines()
+        state = .ready
+    }
+
+    private func scheduleAlerts(windows: [RiskWindow], isPro: Bool, now: Date) async {
+        var settings = store.alertSettings
+        settings.minimum = isPro ? .moderate : .high
+        if !isPro {
+            settings.leadHours = AlertSettings().leadHours
+            settings.morningSummaryHour = nil
+        }
+        let unit = store.unit
+        let delivered = store.scheduledAlerts.filter { $0.value <= now }
+        var planned = AlertPlanner.plan(windows: windows, settings: settings, unit: unit, now: now,
+                                        delivered: delivered, calendar: calendar)
+        if isPro, let summary = AlertPlanner.morningSummary(windows: windows, settings: settings, unit: unit,
+                                                            now: now, calendar: calendar) {
+            planned.append(summary)
+        }
+
+        await notifier.replaceAll(with: planned)
+
+        let cutoff = now.addingTimeInterval(-Self.deliveredRetention)
+        store.update { fields in
+            var kept = fields.scheduledAlerts.filter { $0.value <= now && $0.value >= cutoff }
+            for alert in planned { kept[alert.id] = alert.fireDate }
+            fields.scheduledAlerts = kept
+        }
+    }
+
+    // MARK: Backfill
+
+    /// First fix: 14 days of hourly history in one call, unless the store already holds
+    /// about that much. Callers refresh afterwards.
+    func backfillIfNeeded(cell: LocationCell) async {
+        let now = self.now()
+        do {
+            if let oldest = try history.oldestDate(), oldest <= now.addingTimeInterval(-(Self.backfillWindow - 86_400)) {
+                return
+            }
+            guard reserveCall(now: now) else { return }
+            let points = try await source.hourlyPressure(cell: cell, from: now.addingTimeInterval(-Self.backfillWindow), to: now)
+            let history = self.history
+            try history.fillGaps(points.map { ($0.date, $0.hPa) }, cell: cell,
+                                 segment: try history.segment(for: cell), source: "history")
+        } catch {
+            Self.log.error("Backfill failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// One call for the day around a past headache when the 12 hours before it are not
+    /// all stored. Uses the location of the nearest stored sample, else the current one.
+    /// Callers refresh afterwards.
+    func backfill(for headacheDate: Date) async {
+        let now = self.now()
+        let hour = PressureHistory.hour(headacheDate.addingTimeInterval(1800))
+        do {
+            guard hour <= now,
+                  try !history.missingHours(from: hour.addingTimeInterval(-12 * 3600), to: hour).isEmpty else { return }
+            let cell: LocationCell
+            let segment: Int?
+            if let nearest = try history.nearest(to: hour) {
+                cell = LocationCell(latitude: nearest.latitude, longitude: nearest.longitude)
+                segment = nearest.segment
+            } else if let current = store.location?.cell {
+                cell = current
+                segment = nil
+            } else {
+                return
+            }
+            guard reserveCall(now: now) else { return }
+            let to = min(hour.addingTimeInterval(24 * 3600), now)
+            let points = try await source.hourlyPressure(cell: cell, from: hour.addingTimeInterval(-24 * 3600), to: to)
+            let history = self.history
+            try history.fillGaps(points.map { ($0.date, $0.hPa) }, cell: cell,
+                                 segment: try segment ?? history.segment(for: cell), source: "history")
+        } catch {
+            Self.log.error("Headache backfill failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    // MARK: Budget
+
+    /// Atomically checks the daily WeatherKit budget and records one call if allowed.
+    private func reserveCall(now: Date) -> Bool {
+        let calendar = self.calendar
+        return store.update { fields in
+            guard fields.budget.canCall(now: now, calendar: calendar) else { return false }
+            fields.budget.record(now: now, calendar: calendar)
+            return true
+        }
+    }
+}

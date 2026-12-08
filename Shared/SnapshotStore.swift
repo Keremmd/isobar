@@ -36,6 +36,15 @@ final class SnapshotStore: @unchecked Sendable {
 
     private func read<T: Decodable>(_ key: String, as type: T.Type = T.self) -> T? {
         lock.lock(); defer { lock.unlock() }
+        return readUnlocked(key)
+    }
+
+    private func write<T: Encodable>(_ key: String, _ value: T?) {
+        lock.lock(); defer { lock.unlock() }
+        writeUnlocked(key, value)
+    }
+
+    private func readUnlocked<T: Decodable>(_ key: String, as type: T.Type = T.self) -> T? {
         let url = directory.appendingPathComponent("\(key).json")
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         do {
@@ -46,8 +55,7 @@ final class SnapshotStore: @unchecked Sendable {
         }
     }
 
-    private func write<T: Encodable>(_ key: String, _ value: T?) {
-        lock.lock(); defer { lock.unlock() }
+    private func writeUnlocked<T: Encodable>(_ key: String, _ value: T?) {
         let url = directory.appendingPathComponent("\(key).json")
         guard let value else {
             do { try FileManager.default.removeItem(at: url) } catch let e as CocoaError where e.code == .fileNoSuchFile {
@@ -117,5 +125,47 @@ final class SnapshotStore: @unchecked Sendable {
     var headacheKinds: Set<String> {
         get { read("headacheKinds") ?? [] }
         set { write("headacheKinds", newValue) }
+    }
+
+    /// Every stored value, for an atomic read-modify-write through `update(_:)`.
+    struct Fields: Equatable {
+        var snapshot: ForecastSnapshot?
+        var location: StoredLocation?
+        var unit: PressureUnit
+        var isPro: Bool
+        var alertSettings: AlertSettings
+        var scheduledAlerts: [String: Date]
+        var budget: CallBudget
+        var onboardingDone: Bool
+        var headacheKinds: Set<String>
+    }
+
+    /// Reads every value, lets `body` change them, and writes back the changed ones,
+    /// all under the lock, so concurrent updates in this process never lose a write.
+    @discardableResult
+    func update<R>(_ body: (inout Fields) throws -> R) rethrows -> R {
+        lock.lock(); defer { lock.unlock() }
+        let old = Fields(
+            snapshot: readUnlocked("snapshot"),
+            location: readUnlocked("location"),
+            unit: readUnlocked("unit") ?? .inHg,
+            isPro: readUnlocked("isPro") ?? false,
+            alertSettings: readUnlocked("alertSettings") ?? AlertSettings(),
+            scheduledAlerts: readUnlocked("scheduledAlerts") ?? [:],
+            budget: readUnlocked("budget") ?? CallBudget(),
+            onboardingDone: readUnlocked("onboardingDone") ?? false,
+            headacheKinds: readUnlocked("headacheKinds") ?? [])
+        var new = old
+        let result = try body(&new)
+        if new.snapshot != old.snapshot { writeUnlocked("snapshot", new.snapshot) }
+        if new.location != old.location { writeUnlocked("location", new.location) }
+        if new.unit != old.unit { writeUnlocked("unit", new.unit) }
+        if new.isPro != old.isPro { writeUnlocked("isPro", new.isPro) }
+        if new.alertSettings != old.alertSettings { writeUnlocked("alertSettings", new.alertSettings) }
+        if new.scheduledAlerts != old.scheduledAlerts { writeUnlocked("scheduledAlerts", new.scheduledAlerts) }
+        if new.budget != old.budget { writeUnlocked("budget", new.budget) }
+        if new.onboardingDone != old.onboardingDone { writeUnlocked("onboardingDone", new.onboardingDone) }
+        if new.headacheKinds != old.headacheKinds { writeUnlocked("headacheKinds", new.headacheKinds) }
+        return result
     }
 }
