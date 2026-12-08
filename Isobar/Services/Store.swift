@@ -77,6 +77,9 @@ final class Store {
             if let expiry = transaction.expirationDate, expiry <= .now { continue }
             pro = true
         }
+        #if DEBUG
+        if DebugLaunch.forcesPro { pro = true }
+        #endif
         let changed = pro != isPro
         isPro = pro
         snapshots.isPro = pro

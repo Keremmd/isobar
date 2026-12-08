@@ -467,7 +467,104 @@ final class RefreshCoordinatorTests: XCTestCase {
         XCTAssertNil(store.snapshot?.personalThreshold, "free users get the general thresholds")
     }
 
+    func testSetLocationBackfillsOnceThenRefreshes() async throws {
+        let coordinator = makeCoordinator()
+        await coordinator.setLocation(cell: austin, placeName: "Austin, TX", isManual: false)
+
+        XCTAssertEqual(store.location, StoredLocation(cell: austin, placeName: "Austin, TX", isManual: false))
+        XCTAssertEqual(source.hourlyCalls.count, 1, "14-day backfill")
+        XCTAssertEqual(source.bundleCalls, 1)
+        XCTAssertEqual(coordinator.state, .ready)
+        let snap = try XCTUnwrap(store.snapshot)
+        XCTAssertEqual(snap.placeName, "Austin, TX")
+        XCTAssertEqual(coordinator.snapshot, snap, "the coordinator publishes what it stored")
+        XCTAssertEqual(snap.series.first?.date, t0.addingTimeInterval(-7 * 86_400), "backfilled history reaches 7 days back")
+
+        await coordinator.setLocation(cell: austinNorth, placeName: "Austin, TX", isManual: true)
+        XCTAssertEqual(source.hourlyCalls.count, 1, "history is already there, no second backfill")
+        XCTAssertEqual(source.bundleCalls, 2, "a location change always refreshes")
+        XCTAssertEqual(store.location?.isManual, true)
+    }
+
+    func testCoordinatorStartsWithStoredSnapshot() async throws {
+        setLocation(austin, "Austin, TX")
+        await makeCoordinator().refresh(reason: .userPull)
+        let stored = try XCTUnwrap(store.snapshot)
+        XCTAssertEqual(makeCoordinator().snapshot, stored)
+    }
+
+    func testSnapshotRecordsSampleData() async throws {
+        setLocation(austin, "Austin, TX")
+        await makeCoordinator().refresh(reason: .userPull)
+        XCTAssertEqual(store.snapshot?.isSampleData, false)
+
+        let mock = RefreshCoordinator(source: MockWeatherSource(calendar: calendar), store: store,
+                                      modelContainer: container, notifier: notifier,
+                                      now: { [clock] in clock!.now }, calendar: calendar)
+        clock.now = t0.addingTimeInterval(2 * 3600)
+        await mock.refresh(reason: .userPull)
+        XCTAssertEqual(store.snapshot?.isSampleData, true)
+
+        clock.now = t0.addingTimeInterval(2 * 3600 + 600)
+        await mock.refresh(reason: .foreground)
+        XCTAssertEqual(store.snapshot?.isSampleData, true, "a recompute without a fetch keeps the provenance")
+    }
+
     // MARK: Weather sources
+
+    private func headline(_ mock: MockWeatherSource, at now: Date) async throws -> (Headline, [RiskWindow]) {
+        let bundle = try await mock.refreshBundle(cell: austin, now: now)
+        let series = bundle.hourly.map { PressurePoint(date: $0.0, hPa: $0.1, segment: 0) }
+        let classifier = RiskClassifier(personalThreshold: nil)
+        return (HeadlineRisk.compute(series: series, classifier: classifier, now: now),
+                RiskWindows.find(series: series, levels: classifier.levels(for: series)))
+    }
+
+    func testMockScenariosGiveTheirHeadlineAtAnyHour() async throws {
+        for hour in 0..<24 {
+            let now = t0.addingTimeInterval(Double(hour) * 3600 + 1234)
+            let calm = try await headline(MockWeatherSource(scenario: .calm, calendar: calendar), at: now)
+            XCTAssertEqual(calm.0.level, .low, "calm at +\(hour) h")
+            XCTAssertTrue(calm.1.isEmpty, "calm has no risk window at +\(hour) h")
+
+            let moderate = try await headline(MockWeatherSource(scenario: .moderate, calendar: calendar), at: now)
+            XCTAssertEqual(moderate.0.level, .moderate, "moderate at +\(hour) h")
+            XCTAssertTrue(moderate.1.allSatisfy { $0.peak == .moderate }, "moderate peaks at +\(hour) h")
+            XCTAssertFalse(moderate.1.isEmpty)
+
+            let high = try await headline(MockWeatherSource(scenario: .high, calendar: calendar), at: now)
+            XCTAssertEqual(high.0.level, .high, "high at +\(hour) h")
+            let start = try XCTUnwrap(high.0.start)
+            XCTAssertGreaterThan(start, now, "the drop is still ahead at +\(hour) h")
+        }
+    }
+
+    func testMockScenarioLaunchArguments() {
+        let calm = WeatherSources.makeDefault(arguments: ["Isobar", "-mockWeather", "-mockScenario", "calm"])
+        XCTAssertEqual((calm as? MockWeatherSource)?.scenario, .calm)
+        let moderate = WeatherSources.makeDefault(arguments: ["Isobar", "-mockWeather", "-mockScenario", "moderate"])
+        XCTAssertEqual((moderate as? MockWeatherSource)?.scenario, .moderate)
+        let fallback = WeatherSources.makeDefault(arguments: ["Isobar", "-mockWeather"])
+        XCTAssertEqual((fallback as? MockWeatherSource)?.scenario, .tomorrowNoon, "without a scenario the mock keeps its default drop")
+        let ignored = WeatherSources.makeDefault(arguments: ["Isobar", "-mockScenario", "calm"])
+        XCTAssertNil(ignored as? MockWeatherSource, "-mockScenario alone does not switch to the mock")
+    }
+
+    func testSourcesReportSampleData() async throws {
+        XCTAssertTrue(MockWeatherSource().servesSampleData)
+        XCTAssertFalse(FakeWeatherSource().servesSampleData)
+
+        let primary = FakeWeatherSource()
+        primary.set { $0.error = WeatherError.permissionDenied }
+        let fallback = FallbackWeatherSource(primary: primary, fallback: MockWeatherSource(calendar: calendar))
+        XCTAssertFalse(fallback.servesSampleData)
+        _ = try await fallback.refreshBundle(cell: austin, now: t0)
+        XCTAssertTrue(fallback.servesSampleData)
+        primary.set { $0.error = nil }
+        _ = try await fallback.refreshBundle(cell: austin, now: t0)
+        XCTAssertFalse(fallback.servesSampleData)
+    }
+
 
     func testMockWeatherHasOneHighWindowTomorrowAfternoon() async throws {
         let mock = MockWeatherSource(calendar: calendar)

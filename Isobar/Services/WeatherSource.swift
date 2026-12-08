@@ -10,13 +10,23 @@ protocol WeatherSource: Sendable {
     func currentPressure(cell: LocationCell) async throws -> Double
     /// Current pressure plus hourly `now − 24 h … now + 48 h`, in one request.
     func refreshBundle(cell: LocationCell, now: Date) async throws -> (current: Double, hourly: [(Date, Double)])
+    /// True when the last answer was sample data rather than Apple Weather, so Today shows
+    /// "Sample data" instead of the Apple Weather attribution.
+    var servesSampleData: Bool { get }
+}
+
+extension WeatherSource {
+    var servesSampleData: Bool { false }
 }
 
 enum WeatherSources {
-    /// `-mockWeather` forces the mock. DEBUG simulator builds fall back to the mock when
-    /// WeatherKit refuses the request (no team ID or WeatherKit capability yet).
+    /// `-mockWeather` forces the mock; with it, `-mockScenario calm|moderate|high` picks the
+    /// shape. DEBUG simulator builds fall back to the mock when WeatherKit refuses the request
+    /// (no team ID or WeatherKit capability yet).
     static func makeDefault(arguments: [String] = ProcessInfo.processInfo.arguments) -> any WeatherSource {
-        if arguments.contains("-mockWeather") { return MockWeatherSource() }
+        if arguments.contains("-mockWeather") {
+            return MockWeatherSource(scenario: MockWeatherSource.Scenario(arguments: arguments) ?? .tomorrowNoon)
+        }
         #if DEBUG && targetEnvironment(simulator)
         return FallbackWeatherSource(primary: WeatherKitSource(), fallback: MockWeatherSource())
         #else
@@ -57,19 +67,48 @@ private extension Measurement where UnitType == UnitPressure {
 
 // MARK: - Mock
 
-/// Deterministic pressure: 1016 hPa, a ±1.5 hPa sine with a 24 h period, and a 7 hPa linear
-/// drop over 10 h starting tomorrow 12:00 local (relative to the request's `now`).
+/// Deterministic pressure: 1016 hPa, a ±1.5 hPa sine with a 24 h period, and a linear drop
+/// whose size and start depend on the scenario (relative to the request's `now`).
 struct MockWeatherSource: WeatherSource {
     struct Failure: Error {}
 
+    enum Scenario: String, Sendable, CaseIterable {
+        /// 7 hPa over 10 h from tomorrow 12:00 local: a High window beyond the 12 h headline.
+        case tomorrowNoon
+        /// No drop, only the daily ±1.5 hPa tide: Low risk.
+        case calm
+        /// 4 hPa over 12 h that began 3 h ago: Moderate risk later today.
+        case moderate
+        /// 7 hPa over 10 h that began 2 h ago: High risk later today.
+        case high
+
+        /// The value after `-mockScenario`; `tomorrowNoon` is the default and has no argument.
+        init?(arguments: [String]) {
+            guard let i = arguments.firstIndex(of: "-mockScenario"), i + 1 < arguments.count,
+                  let scenario = Scenario(rawValue: arguments[i + 1]), scenario != .tomorrowNoon else { return nil }
+            self = scenario
+        }
+
+        var dropAmount: Double {
+            switch self {
+            case .calm: 0
+            case .moderate: 4
+            case .tomorrowNoon, .high: 7
+            }
+        }
+
+        var dropHours: Double { self == .moderate ? 12 : 10 }
+    }
+
+    var scenario: Scenario = .tomorrowNoon
     var failing = false
     var calendar: Calendar = .current
     var now: @Sendable () -> Date = { Date() }
 
     static let baseline = 1016.0
     static let amplitude = 1.5
-    static let dropAmount = 7.0
-    static let dropHours = 10.0
+
+    var servesSampleData: Bool { true }
 
     func refreshBundle(cell: LocationCell, now: Date) async throws -> (current: Double, hourly: [(Date, Double)]) {
         if failing { throw Failure() }
@@ -91,6 +130,12 @@ struct MockWeatherSource: WeatherSource {
     }
 
     private func dropStart(now: Date) -> Date {
+        let hour = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 3600).rounded(.down) * 3600)
+        switch scenario {
+        case .moderate: return hour.addingTimeInterval(-3 * 3600)
+        case .calm, .high: return hour.addingTimeInterval(-2 * 3600)
+        case .tomorrowNoon: break
+        }
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
         return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: tomorrow) ?? tomorrow
     }
@@ -100,8 +145,8 @@ struct MockWeatherSource: WeatherSource {
     private func pressure(at t: Date, dropStart: Date) -> Double {
         let phase = (t.timeIntervalSince(dropStart) + 1800) / 86_400
         let sine = Self.amplitude * sin(2 * .pi * phase)
-        let progress = min(max(t.timeIntervalSince(dropStart) / (Self.dropHours * 3600), 0), 1)
-        return Self.baseline + sine - Self.dropAmount * progress
+        let progress = min(max(t.timeIntervalSince(dropStart) / (scenario.dropHours * 3600), 0), 1)
+        return Self.baseline + sine - scenario.dropAmount * progress
     }
 
     /// Top-of-hour dates in `from…to`.
@@ -117,31 +162,42 @@ struct MockWeatherSource: WeatherSource {
 struct FallbackWeatherSource: WeatherSource {
     let primary: any WeatherSource
     let fallback: any WeatherSource
+    /// Which source answered last.
+    private let usedFallback = OSAllocatedUnfairLock(initialState: false)
     private static let log = Logger(subsystem: "com.isobar.app", category: "weather")
 
+    init(primary: any WeatherSource, fallback: any WeatherSource) {
+        self.primary = primary
+        self.fallback = fallback
+    }
+
+    var servesSampleData: Bool {
+        usedFallback.withLock { $0 } ? fallback.servesSampleData : primary.servesSampleData
+    }
+
     func refreshBundle(cell: LocationCell, now: Date) async throws -> (current: Double, hourly: [(Date, Double)]) {
-        do { return try await primary.refreshBundle(cell: cell, now: now) } catch where Self.isAuthorizationError(error) {
-            Self.useFallback(error)
-            return try await fallback.refreshBundle(cell: cell, now: now)
-        }
+        try await attempt { try await $0.refreshBundle(cell: cell, now: now) }
     }
 
     func hourlyPressure(cell: LocationCell, from: Date, to: Date) async throws -> [(date: Date, hPa: Double)] {
-        do { return try await primary.hourlyPressure(cell: cell, from: from, to: to) } catch where Self.isAuthorizationError(error) {
-            Self.useFallback(error)
-            return try await fallback.hourlyPressure(cell: cell, from: from, to: to)
-        }
+        try await attempt { try await $0.hourlyPressure(cell: cell, from: from, to: to) }
     }
 
     func currentPressure(cell: LocationCell) async throws -> Double {
-        do { return try await primary.currentPressure(cell: cell) } catch where Self.isAuthorizationError(error) {
-            Self.useFallback(error)
-            return try await fallback.currentPressure(cell: cell)
-        }
+        try await attempt { try await $0.currentPressure(cell: cell) }
     }
 
-    private static func useFallback(_ error: any Error) {
-        log.notice("WeatherKit unavailable (\(String(describing: error), privacy: .public)); using mock weather")
+    private func attempt<T>(_ call: (any WeatherSource) async throws -> T) async throws -> T {
+        do {
+            let value = try await call(primary)
+            usedFallback.withLock { $0 = false }
+            return value
+        } catch where Self.isAuthorizationError(error) {
+            Self.log.notice("WeatherKit unavailable (\(String(describing: error), privacy: .public)); using mock weather")
+            let value = try await call(fallback)
+            usedFallback.withLock { $0 = true }
+            return value
+        }
     }
 
     /// WeatherKit without a team ID or capability throws `WeatherError.permissionDenied`, or an

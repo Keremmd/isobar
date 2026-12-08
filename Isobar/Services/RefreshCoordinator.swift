@@ -16,6 +16,8 @@ final class RefreshCoordinator {
     }
 
     private(set) var state: State = .idle
+    /// The last snapshot written, so views observe it instead of polling the store.
+    private(set) var snapshot: ForecastSnapshot?
 
     @ObservationIgnored private let source: any WeatherSource
     @ObservationIgnored private let store: SnapshotStore
@@ -41,6 +43,7 @@ final class RefreshCoordinator {
         self.notifier = notifier
         self.now = now
         self.calendar = calendar
+        self.snapshot = store.snapshot
     }
 
     /// The app's coordinator: WeatherKit (or the mock, see `WeatherSources`), the App Group
@@ -51,6 +54,16 @@ final class RefreshCoordinator {
     }
 
     private var history: PressureHistory { PressureHistory(context: modelContainer.mainContext) }
+
+    // MARK: Location
+
+    /// The one entry point for a new location (permission fix, city search, onboarding):
+    /// stores it, backfills history when needed, then refreshes for it.
+    func setLocation(cell: LocationCell, placeName: String, isManual: Bool) async {
+        store.location = StoredLocation(cell: cell, placeName: placeName, isManual: isManual)
+        await backfillIfNeeded(cell: cell)
+        await refresh(reason: .locationChanged)
+    }
 
     // MARK: Refresh
 
@@ -80,14 +93,14 @@ final class RefreshCoordinator {
         let lastFetch = previous?.cell == location.cell ? previous?.fetchedAt : nil
         let fresh = reason == .foreground && !CallBudget.isStale(lastFetch: lastFetch, now: now)
 
-        var fetched: Double?
+        var fetched: (current: Double, isSample: Bool)?
         if !fresh && reserveCall(now: now) {
             state = .loading
             do {
                 let bundle = try await source.refreshBundle(cell: location.cell, now: now)
                 let segment = try history.segment(for: location.cell)
                 try history.upsert(bundle.hourly, cell: location.cell, segment: segment, source: "forecast")
-                fetched = bundle.current
+                fetched = (bundle.current, source.servesSampleData)
             } catch {
                 Self.log.error("Refresh failed: \(error.localizedDescription, privacy: .public)")
                 state = .failed(String(localized: "Couldn't update the forecast. Showing the last one."))
@@ -96,7 +109,7 @@ final class RefreshCoordinator {
         }
 
         do {
-            try await recompute(location: location, now: now, previous: previous, fetchedCurrent: fetched)
+            try await recompute(location: location, now: now, previous: previous, fetched: fetched)
         } catch {
             Self.log.error("Recompute failed: \(error.localizedDescription, privacy: .public)")
             state = .failed(String(localized: "Couldn't update the forecast. Showing the last one."))
@@ -108,17 +121,20 @@ final class RefreshCoordinator {
     /// Steps 5–9: learn, classify, write the snapshot, plan alerts, reload widgets.
     /// Without a fetch it reuses the stored samples and the previous snapshot's age.
     private func recompute(location: StoredLocation, now: Date, previous: ForecastSnapshot?,
-                           fetchedCurrent: Double?) async throws {
+                           fetched: (current: Double, isSample: Bool)?) async throws {
         let history = self.history
         let segment = try history.segment(for: location.cell)
         let series = try history.series(segment: segment, from: now.addingTimeInterval(-Self.pastWindow),
                                         to: now.addingTimeInterval(Self.futureWindow))
         let currentHPa: Double
         let fetchedAt: Date
-        if let fetchedCurrent {
-            currentHPa = fetchedCurrent
+        let isSample: Bool?
+        if let fetched {
+            currentHPa = fetched.current
             fetchedAt = now
+            isSample = fetched.isSample
         } else if let previous, !series.isEmpty {
+            isSample = previous.isSampleData
             currentHPa = previous.cell == location.cell
                 ? previous.currentHPa
                 : series.last(where: { $0.date <= now })?.hPa ?? previous.currentHPa
@@ -136,9 +152,12 @@ final class RefreshCoordinator {
         let classifier = RiskClassifier(personalThreshold: threshold)
         let windows = RiskWindows.find(series: series, levels: classifier.levels(for: series))
         let headline = HeadlineRisk.compute(series: series, classifier: classifier, now: now)
-        store.snapshot = ForecastSnapshot(
+        let snapshot = ForecastSnapshot(
             fetchedAt: fetchedAt, cell: location.cell, placeName: location.placeName, series: series,
-            currentHPa: currentHPa, headline: headline, windows: windows, personalThreshold: threshold)
+            currentHPa: currentHPa, headline: headline, windows: windows, personalThreshold: threshold,
+            isSampleData: isSample)
+        store.snapshot = snapshot
+        self.snapshot = snapshot
 
         await scheduleAlerts(windows: windows, isPro: isPro, now: now)
         WidgetCenter.shared.reloadAllTimelines()

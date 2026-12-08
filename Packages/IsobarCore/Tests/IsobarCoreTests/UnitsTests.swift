@@ -27,3 +27,11 @@ final class UnitsTests: XCTestCase {
         }
     }
 }
+
+final class UnitsValueFormatTests: XCTestCase {
+    func testFormatValueHasNoUnit() {
+        XCTAssertEqual(PressureUnit.inHg.formatValue(1010.5), "29.84")
+        XCTAssertEqual(PressureUnit.hPa.formatValue(1010.5), "1010.5")
+        XCTAssertEqual(PressureUnit.mmHg.formatValue(1010.5), "758")
+    }
+}

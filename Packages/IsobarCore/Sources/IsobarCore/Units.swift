@@ -19,9 +19,17 @@ public enum PressureUnit: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    private func number(_ value: Double) -> String {
+        String(format: "%.\(decimals)f", locale: Locale(identifier: "en_US_POSIX"), value)
+    }
+
     private func formatted(_ value: Double) -> String {
-        let number = String(format: "%.\(decimals)f", locale: Locale(identifier: "en_US_POSIX"), value)
-        return "\(number) \(rawValue)"
+        "\(number(value)) \(rawValue)"
+    }
+
+    /// The value in this unit without the unit symbol, e.g. "29.84".
+    public func formatValue(_ hPa: Double) -> String {
+        number(value(fromHPa: hPa))
     }
 
     public func format(_ hPa: Double) -> String {

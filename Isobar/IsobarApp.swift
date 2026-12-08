@@ -12,7 +12,7 @@ struct IsobarApp: App {
     private let container: ModelContainer
     @State private var coordinator: RefreshCoordinator
     @State private var store = Store()
-    @State private var sensor = SensorService()
+    @State private var sensor = IsobarApp.makeSensor()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -30,12 +30,16 @@ struct IsobarApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Text("Isobar")
-                .font(.largeTitle.bold())
+            TodayView()
                 .environment(coordinator)
                 .environment(store)
                 .environment(sensor)
                 .task {
+                    #if DEBUG
+                    if let seed = DebugLaunch.seedLocation, SnapshotStore.shared.location?.cell != seed.cell {
+                        await coordinator.setLocation(cell: seed.cell, placeName: seed.placeName, isManual: seed.isManual)
+                    }
+                    #endif
                     store.onProChanged = { [coordinator] in await coordinator.refresh(reason: .userPull) }
                     let listener = store.listenForTransactions()
                     await store.load()
@@ -54,6 +58,13 @@ struct IsobarApp: App {
                 break
             }
         }
+    }
+
+    private static func makeSensor() -> SensorService {
+        #if DEBUG
+        if let hPa = DebugLaunch.mockSensorHPa { return .fixed(hPa: hPa) }
+        #endif
+        return SensorService()
     }
 
     /// BGTaskScheduler calls these handlers on a background queue, so they must not inherit

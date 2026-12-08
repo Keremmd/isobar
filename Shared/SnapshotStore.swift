@@ -12,6 +12,9 @@ struct ForecastSnapshot: Codable, Equatable, Sendable {
     var headline: Headline
     var windows: [RiskWindow]
     var personalThreshold: Double?
+    /// True when the series came from the mock rather than Apple Weather. Optional so
+    /// snapshots written before this field decode.
+    var isSampleData: Bool?
 }
 
 struct StoredLocation: Codable, Equatable, Sendable {
