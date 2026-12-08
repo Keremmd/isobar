@@ -49,6 +49,22 @@ final class SnapshotStoreTests: XCTestCase {
         XCTAssertEqual(reread.headacheKinds, ["migraine"])
     }
 
+    func testNonDefaultAlertSettingsRoundTrip() {
+        let store = SnapshotStore(directory: dir)
+        var s = AlertSettings()
+        s.enabled = false
+        s.leadHours = 6
+        s.quietStartHour = 23
+        s.quietEndHour = 6
+        s.minimum = .moderate
+        s.morningSummaryHour = 8
+        store.alertSettings = s
+        store.budget = CallBudget(day: "2027-01-05", count: 7)
+        let reread = SnapshotStore(directory: dir)
+        XCTAssertEqual(reread.alertSettings, s)
+        XCTAssertEqual(reread.budget, CallBudget(day: "2027-01-05", count: 7))
+    }
+
     func testDefaults() {
         let store = SnapshotStore(directory: dir)
         XCTAssertNil(store.snapshot)

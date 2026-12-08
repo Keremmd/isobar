@@ -15,6 +15,13 @@ public struct CallBudget: Codable, Equatable, Sendable {
         self.count = count
     }
 
+    /// Forward-compatible: missing keys keep their defaults.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        day = try c.decodeIfPresent(String.self, forKey: .day) ?? ""
+        count = try c.decodeIfPresent(Int.self, forKey: .count) ?? 0
+    }
+
     public func canCall(now: Date, calendar: Calendar) -> Bool {
         let today = Self.dayString(for: now, calendar: calendar)
         return day != today || count < Self.dailyLimit

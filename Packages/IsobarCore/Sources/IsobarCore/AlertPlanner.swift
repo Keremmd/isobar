@@ -9,6 +9,17 @@ public struct AlertSettings: Codable, Equatable, Sendable {
     public var morningSummaryHour: Int? = nil
 
     public init() {}
+
+    /// Forward-compatible: missing keys keep their defaults.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? enabled
+        leadHours = try c.decodeIfPresent(Int.self, forKey: .leadHours) ?? leadHours
+        quietStartHour = try c.decodeIfPresent(Int.self, forKey: .quietStartHour) ?? quietStartHour
+        quietEndHour = try c.decodeIfPresent(Int.self, forKey: .quietEndHour) ?? quietEndHour
+        minimum = try c.decodeIfPresent(RiskLevel.self, forKey: .minimum) ?? minimum
+        morningSummaryHour = try c.decodeIfPresent(Int.self, forKey: .morningSummaryHour) ?? morningSummaryHour
+    }
 }
 
 public struct PlannedAlert: Equatable, Sendable {

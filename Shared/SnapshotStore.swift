@@ -1,5 +1,6 @@
 import Foundation
 import IsobarCore
+import os
 
 struct ForecastSnapshot: Codable, Equatable, Sendable {
     var fetchedAt: Date
@@ -26,6 +27,7 @@ final class SnapshotStore: @unchecked Sendable {
 
     private let directory: URL
     private let lock = NSLock()
+    private static let log = Logger(subsystem: "com.isobar.app", category: "storage")
 
     init(directory: URL) {
         self.directory = directory
@@ -34,18 +36,29 @@ final class SnapshotStore: @unchecked Sendable {
 
     private func read<T: Decodable>(_ key: String, as type: T.Type = T.self) -> T? {
         lock.lock(); defer { lock.unlock() }
-        guard let data = try? Data(contentsOf: directory.appendingPathComponent("\(key).json")) else { return nil }
-        return try? Self.decoder.decode(T.self, from: data)
+        let url = directory.appendingPathComponent("\(key).json")
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        do {
+            return try Self.decoder.decode(T.self, from: try Data(contentsOf: url))
+        } catch {
+            Self.log.error("Failed to read \(key, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 
     private func write<T: Encodable>(_ key: String, _ value: T?) {
         lock.lock(); defer { lock.unlock() }
         let url = directory.appendingPathComponent("\(key).json")
-        guard let value, let data = try? Self.encoder.encode(value) else {
-            try? FileManager.default.removeItem(at: url)
+        guard let value else {
+            do { try FileManager.default.removeItem(at: url) } catch let e as CocoaError where e.code == .fileNoSuchFile {
+            } catch { Self.log.error("Failed to remove \(key, privacy: .public): \(error.localizedDescription, privacy: .public)") }
             return
         }
-        try? data.write(to: url, options: .atomic)
+        do {
+            try Self.encoder.encode(value).write(to: url, options: .atomic)
+        } catch {
+            Self.log.error("Failed to write \(key, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     private static var encoder: JSONEncoder {
