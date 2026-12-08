@@ -9,7 +9,9 @@
 /* Begin PBXBuildFile section */
 		17C2820F898D6C86B9AD3564 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97576F72DF1E4AEA6F00499A /* NotificationScheduler.swift */; };
 		2566AFAB1C41DC336DBC5B5D /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345A9BA0118699FFA90866DC /* SnapshotStore.swift */; };
+		2E69B4C4697B1A6853D3CF22 /* SensorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BFEAC851FAA5BD97C7ACBB /* SensorService.swift */; };
 		47300020B28718E8CD894A7D /* IsobarCore in Frameworks */ = {isa = PBXBuildFile; productRef = 774A7AFB3B296A9248632811 /* IsobarCore */; };
+		4D13655F6C60CED9B2D6E9DA /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB47247FE3597430D2A6EB1 /* Store.swift */; };
 		5084DDDF4546963668979083 /* IsobarWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E6B2A95302850C79D3410AE /* IsobarWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		54E44688E00D52F0BE365C09 /* RefreshCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B4789254FCC3B1620D317AE /* RefreshCoordinatorTests.swift */; };
 		573E3717DEF95046F751AD05 /* PressureHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6665A046B921BC6D5522B7F0 /* PressureHistory.swift */; };
@@ -18,9 +20,12 @@
 		8DF46840496C4C28DA9545BC /* IsobarCore in Frameworks */ = {isa = PBXBuildFile; productRef = F91434C2A06DC02502C78FBF /* IsobarCore */; };
 		8E80299A713F8AC51D6FBD0E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 554CF912750C6A1BB74E921A /* Models.swift */; };
 		9364173D2C35C8993A1E410E /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AC1359994E66FA3595C2D5 /* AppGroup.swift */; };
+		9CA43907BA01B9F7AA74D0DB /* StoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20B280C69070F762F26BE126 /* StoreTests.swift */; };
+		9F7182AEB2B862C53060450F /* Isobar.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 16CD02D5F38AC431012BCF19 /* Isobar.storekit */; };
 		BFAB218C4929AD92BEA10C14 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37CECD07ECFB36EB128F545 /* LocationService.swift */; };
 		CFDFE1ACDD93B01DEECFC047 /* WeatherSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00676A3B06B366B4AF938AE /* WeatherSource.swift */; };
 		D8E900961EFDB59BAC05EECD /* IsobarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */; };
+		DAC89C7BFBF1384A3347216A /* Isobar.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 16CD02D5F38AC431012BCF19 /* Isobar.storekit */; };
 		EDAEC8A49191F86A5E236598 /* RefreshCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C68F82CB1FCC0D3F3E718EED /* RefreshCoordinator.swift */; };
 		F00A601C6F49EA4609C53DF5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C430CEE49DEF5D3713922B5D /* Assets.xcassets */; };
 		F7338D787D2F392BC73876CE /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AC1359994E66FA3595C2D5 /* AppGroup.swift */; };
@@ -61,9 +66,12 @@
 
 /* Begin PBXFileReference section */
 		05AC1359994E66FA3595C2D5 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
+		16CD02D5F38AC431012BCF19 /* Isobar.storekit */ = {isa = PBXFileReference; path = Isobar.storekit; sourceTree = "<group>"; };
+		20B280C69070F762F26BE126 /* StoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTests.swift; sourceTree = "<group>"; };
 		2BE1FF0E559F684AA55DC6FB /* IsobarWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsobarWidgetsBundle.swift; sourceTree = "<group>"; };
 		2E27E392C61D83DCC6496189 /* Isobar.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Isobar.entitlements; sourceTree = "<group>"; };
 		345A9BA0118699FFA90866DC /* SnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotStore.swift; sourceTree = "<group>"; };
+		3DB47247FE3597430D2A6EB1 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		554CF912750C6A1BB74E921A /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		5B08A53F6D626806F29EF700 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		6665A046B921BC6D5522B7F0 /* PressureHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressureHistory.swift; sourceTree = "<group>"; };
@@ -74,6 +82,7 @@
 		97576F72DF1E4AEA6F00499A /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
 		9B4789254FCC3B1620D317AE /* RefreshCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefreshCoordinatorTests.swift; sourceTree = "<group>"; };
 		9EF0EE532B4AA975F4970E23 /* IsobarWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IsobarWidgets.entitlements; sourceTree = "<group>"; };
+		A3BFEAC851FAA5BD97C7ACBB /* SensorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorService.swift; sourceTree = "<group>"; };
 		C306961C7499948A47671367 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C430CEE49DEF5D3713922B5D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C68F82CB1FCC0D3F3E718EED /* RefreshCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefreshCoordinator.swift; sourceTree = "<group>"; };
@@ -110,6 +119,8 @@
 				97576F72DF1E4AEA6F00499A /* NotificationScheduler.swift */,
 				6665A046B921BC6D5522B7F0 /* PressureHistory.swift */,
 				C68F82CB1FCC0D3F3E718EED /* RefreshCoordinator.swift */,
+				A3BFEAC851FAA5BD97C7ACBB /* SensorService.swift */,
+				3DB47247FE3597430D2A6EB1 /* Store.swift */,
 				D00676A3B06B366B4AF938AE /* WeatherSource.swift */,
 			);
 			path = Services;
@@ -120,6 +131,7 @@
 			children = (
 				9B4789254FCC3B1620D317AE /* RefreshCoordinatorTests.swift */,
 				8B058A65663A38A3F091DD78 /* SnapshotStoreTests.swift */,
+				20B280C69070F762F26BE126 /* StoreTests.swift */,
 			);
 			path = IsobarTests;
 			sourceTree = "<group>";
@@ -147,6 +159,7 @@
 			children = (
 				5B08A53F6D626806F29EF700 /* Info.plist */,
 				2E27E392C61D83DCC6496189 /* Isobar.entitlements */,
+				16CD02D5F38AC431012BCF19 /* Isobar.storekit */,
 				E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */,
 				7D07329415BEC8AEFE08A90E /* Resources */,
 				1516E2DE7AB7C2DF837DB852 /* Services */,
@@ -202,6 +215,7 @@
 			buildConfigurationList = 884607F164928FBA2FDCEEB2 /* Build configuration list for PBXNativeTarget "IsobarTests" */;
 			buildPhases = (
 				9E91516D178C2796E3E508C3 /* Sources */,
+				F9B4D779EC4B0688D58738A4 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -309,6 +323,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				F00A601C6F49EA4609C53DF5 /* Assets.xcassets in Resources */,
+				9F7182AEB2B862C53060450F /* Isobar.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F9B4D779EC4B0688D58738A4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DAC89C7BFBF1384A3347216A /* Isobar.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -326,7 +349,9 @@
 				17C2820F898D6C86B9AD3564 /* NotificationScheduler.swift in Sources */,
 				573E3717DEF95046F751AD05 /* PressureHistory.swift in Sources */,
 				EDAEC8A49191F86A5E236598 /* RefreshCoordinator.swift in Sources */,
+				2E69B4C4697B1A6853D3CF22 /* SensorService.swift in Sources */,
 				2566AFAB1C41DC336DBC5B5D /* SnapshotStore.swift in Sources */,
+				4D13655F6C60CED9B2D6E9DA /* Store.swift in Sources */,
 				CFDFE1ACDD93B01DEECFC047 /* WeatherSource.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -337,6 +362,7 @@
 			files = (
 				54E44688E00D52F0BE365C09 /* RefreshCoordinatorTests.swift in Sources */,
 				FD9F4D7350D5D6EE5AE0C5D0 /* SnapshotStoreTests.swift in Sources */,
+				9CA43907BA01B9F7AA74D0DB /* StoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

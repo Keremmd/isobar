@@ -76,6 +76,8 @@ targets:
     platform: iOS
     sources:
       - IsobarTests
+      - path: Isobar/Isobar.storekit
+        buildPhase: resources
     dependencies:
       - target: Isobar
     settings:
@@ -91,6 +93,7 @@ schemes:
         IsobarTests: [test]
     run:
       config: Debug
+      storeKitConfiguration: Isobar/Isobar.storekit
     test:
       config: Debug
       targets:
