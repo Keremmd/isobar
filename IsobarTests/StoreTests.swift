@@ -61,6 +61,38 @@ final class StoreTests: XCTestCase {
         XCTAssertFalse(snapshots.isPro)
     }
 
+    func testRefundLocksPro() async throws {
+        let store = Store(snapshots: snapshots)
+        await store.load()
+        let yearly = try XCTUnwrap(store.products.first { $0.id == "com.isobar.app.pro.yearly" })
+        _ = try await store.purchase(yearly)
+        XCTAssertTrue(store.isPro)
+        for t in session.allTransactions() { try session.refundTransaction(identifier: t.identifier) }
+        for _ in 0..<20 {
+            await store.updateEntitlements()
+            if !store.isPro { break }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTAssertFalse(store.isPro)
+        XCTAssertFalse(snapshots.isPro)
+    }
+
+    func testLaunchRestoresPro() async throws {
+        let first = Store(snapshots: snapshots)
+        await first.load()
+        let yearly = try XCTUnwrap(first.products.first { $0.id == "com.isobar.app.pro.yearly" })
+        _ = try await first.purchase(yearly)
+        // Fresh launch: empty snapshot, existing entitlement.
+        let freshDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: freshDir) }
+        let fresh = SnapshotStore(directory: freshDir)
+        let relaunched = Store(snapshots: fresh)
+        XCTAssertFalse(relaunched.isPro)
+        await relaunched.load()
+        XCTAssertTrue(relaunched.isPro)
+        XCTAssertTrue(fresh.isPro)
+    }
+
     func testKPaConvertsToHPa() {
         XCTAssertEqual(SensorService.hPa(fromKPa: 101.325), 1013.25, accuracy: 0.0001)
     }

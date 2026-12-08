@@ -1,12 +1,14 @@
 import SwiftUI
 import SwiftData
 import BackgroundTasks
+import os
 
 @main
 struct IsobarApp: App {
-    static let refreshTaskID = "com.isobar.app.refresh"
-    private static let refreshInterval: TimeInterval = 6 * 3600
+    nonisolated static let refreshTaskID = "com.isobar.app.refresh"
+    nonisolated private static let refreshInterval: TimeInterval = 6 * 3600
 
+    nonisolated private static let log = Logger(subsystem: "com.isobar.app", category: "background")
     private let container: ModelContainer
     @State private var coordinator: RefreshCoordinator
     @State private var store = Store()
@@ -54,22 +56,26 @@ struct IsobarApp: App {
         }
     }
 
-    private static func registerBackgroundRefresh(_ coordinator: RefreshCoordinator) {
-        BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskID, using: nil) { task in
+    /// BGTaskScheduler calls these handlers on a background queue, so they must not inherit
+    /// the App's main-actor isolation; the refresh itself hops to the main actor explicitly.
+    nonisolated private static func registerBackgroundRefresh(_ coordinator: RefreshCoordinator) {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskID, using: nil) { @Sendable task in
             scheduleBackgroundRefresh()
             let completion = OneShotCompletion(task)
             let work = Task { @MainActor in
+                IsobarApp.log.info("Background refresh started")
                 await coordinator.refresh(reason: .background)
+                IsobarApp.log.info("Background refresh finished")
                 completion.complete(success: !Task.isCancelled)
             }
-            task.expirationHandler = {
+            task.expirationHandler = { @Sendable in
                 work.cancel()
                 completion.complete(success: false)
             }
         }
     }
 
-    private static func scheduleBackgroundRefresh() {
+    nonisolated private static func scheduleBackgroundRefresh() {
         let request = BGAppRefreshTaskRequest(identifier: refreshTaskID)
         request.earliestBeginDate = Date(timeIntervalSinceNow: refreshInterval)
         try? BGTaskScheduler.shared.submit(request)
