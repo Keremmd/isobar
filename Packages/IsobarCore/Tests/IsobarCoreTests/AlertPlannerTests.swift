@@ -22,6 +22,32 @@ final class AlertPlannerTests: XCTestCase {
                           delivered: delivered, calendar: calendar(tz))
     }
 
+    private func isoWindow(start: Date, end: Date) -> RiskWindow {
+        window(RiskWindows.windowID(for: start), start: start, end: end)
+    }
+
+    private func deliveredAt(_ start: Date) -> [String: Date] {
+        ["isobar.window." + RiskWindows.windowID(for: start): start.addingTimeInterval(-3 * 3600)]
+    }
+
+    func testDeliveredWindowCoversShiftedWindow() {
+        let out = plan([isoWindow(start: date(10, 14), end: date(10, 18))], now: date(10, 11),
+                       delivered: deliveredAt(date(10, 13)))
+        XCTAssertTrue(out.isEmpty)
+    }
+
+    func testDeliveredWindowInsideLongerCandidateCovers() {
+        let out = plan([isoWindow(start: date(10, 10), end: date(10, 16))], now: date(10, 9),
+                       delivered: deliveredAt(date(10, 13)))
+        XCTAssertTrue(out.isEmpty)
+    }
+
+    func testDistantWindowNotCovered() {
+        let out = plan([isoWindow(start: date(10, 20), end: date(10, 23))], now: date(10, 11),
+                       delivered: deliveredAt(date(10, 13)))
+        XCTAssertEqual(out.map(\.id), ["isobar.window." + RiskWindows.windowID(for: date(10, 20))])
+    }
+
     func testFiresLeadHoursBefore() {
         let out = plan([window("a", start: date(10, 15), end: date(10, 20))])
         XCTAssertEqual(out.map(\.fireDate), [date(10, 12)])

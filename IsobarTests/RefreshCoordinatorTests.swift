@@ -112,8 +112,8 @@ final class RefreshCoordinatorTests: XCTestCase {
     }
 
     /// Flat 1016 hPa, then a linear drop of `amount` over 10 h starting tomorrow 12:00 local (t0 + 26 h).
-    private func useDrop(_ amount: Double) {
-        let start = t0.addingTimeInterval(26 * 3600)
+    private func useDrop(_ amount: Double, shiftHours: Double = 0) {
+        let start = t0.addingTimeInterval((26 + shiftHours) * 3600)
         source.set { $0.pressure = { t in
             let h = t.timeIntervalSince(start) / 3600
             return 1016 - amount * min(max(h, 0), 10) / 10
@@ -369,6 +369,24 @@ final class RefreshCoordinatorTests: XCTestCase {
         clock.now = alert.fireDate.addingTimeInterval(4 * 86_400)
         await coordinator.refresh(reason: .userPull)
         XCTAssertNil(store.scheduledAlerts[alert.id], "delivered entries older than 3 days are pruned")
+    }
+
+    func testShiftedDropAfterDeliveryDoesNotRealert() async throws {
+        setLocation(austin, "Austin, TX")
+        useDrop(7)
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        let alert = try XCTUnwrap(notifier.calls.current.last?.first)
+        XCTAssertTrue(alert.id.hasPrefix("isobar.window."))
+
+        clock.now = alert.fireDate.addingTimeInterval(3600)
+        useDrop(7, shiftHours: 1)
+        await coordinator.refresh(reason: .userPull)
+
+        let window = try XCTUnwrap(store.snapshot?.windows.first { $0.end > clock.now })
+        XCTAssertNotEqual("isobar.window." + window.id, alert.id, "the forecast moved the window's start hour")
+        let second = try XCTUnwrap(notifier.calls.current.last)
+        XCTAssertFalse(second.contains { $0.id.hasPrefix("isobar.window.") }, "the delivered alert covers the shifted window")
     }
 
     func testPendingAlertIsNotTreatedAsDelivered() async throws {

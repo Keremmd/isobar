@@ -52,11 +52,13 @@ public enum AlertPlanner {
         guard settings.enabled else { return [] }
         let horizon = now.addingTimeInterval(Double(horizonHours) * 3600)
 
+        let deliveredStarts = delivered.keys.compactMap(deliveredWindowStart)
         var candidates: [PlannedAlert] = []
         for window in windows.sorted(by: { $0.start < $1.start }) {
             guard window.peak >= settings.minimum,
                   window.start > now, window.start <= horizon,
-                  delivered[windowPrefix + window.id] == nil else { continue }
+                  delivered[windowPrefix + window.id] == nil,
+                  !deliveredStarts.contains(where: { covers($0, window) }) else { continue }
 
             var fire = window.start.addingTimeInterval(-Double(settings.leadHours) * 3600)
             if fire < now { fire = now.addingTimeInterval(60) }
@@ -88,6 +90,25 @@ public enum AlertPlanner {
             result.append(alert)
         }
         return result
+    }
+
+    /// Forecast revisions move a window's first hour, and so its id. A delivered window alert
+    /// covers a candidate whose start is within `coverHours` of the delivered start, or that
+    /// contains the delivered start.
+    static let coverHours = 3.0
+
+    private static func covers(_ deliveredStart: Date, _ window: RiskWindow) -> Bool {
+        abs(deliveredStart.timeIntervalSince(window.start)) <= coverHours * 3600
+            || (deliveredStart >= window.start && deliveredStart < window.end)
+    }
+
+    /// The start hour of a delivered "isobar.window.<ISO-8601 UTC hour>" id; nil otherwise
+    /// (such ids only match exactly).
+    private static func deliveredWindowStart(_ id: String) -> Date? {
+        guard id.hasPrefix(windowPrefix) else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: String(id.dropFirst(windowPrefix.count)))
     }
 
     private static func isQuiet(_ date: Date, settings: AlertSettings, calendar: Calendar) -> Bool {
