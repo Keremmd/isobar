@@ -28,13 +28,14 @@ public struct PlannedAlert: Equatable, Sendable {
 public enum AlertPlanner {
     public static let maxPerDay = 2
     public static let horizonHours = 48
+    private static let windowPrefix = "isobar.window."
 
     public static func plan(
         windows: [RiskWindow],
         settings: AlertSettings,
         unit: PressureUnit,
         now: Date,
-        alreadyNotified: Set<String>,
+        delivered: [String: Date],
         calendar: Calendar
     ) -> [PlannedAlert] {
         guard settings.enabled else { return [] }
@@ -44,7 +45,7 @@ public enum AlertPlanner {
         for window in windows.sorted(by: { $0.start < $1.start }) {
             guard window.peak >= settings.minimum,
                   window.start > now, window.start <= horizon,
-                  !alreadyNotified.contains(window.id) else { continue }
+                  delivered[windowPrefix + window.id] == nil else { continue }
 
             var fire = window.start.addingTimeInterval(-Double(settings.leadHours) * 3600)
             if fire < now { fire = now.addingTimeInterval(60) }
@@ -57,7 +58,7 @@ public enum AlertPlanner {
                 fire = morning
             }
             candidates.append(PlannedAlert(
-                id: "isobar.window." + window.id,
+                id: windowPrefix + window.id,
                 fireDate: fire,
                 title: AlertCopy.title(window.peak),
                 body: AlertCopy.body(window: window, unit: unit, calendar: calendar)
@@ -65,6 +66,9 @@ public enum AlertPlanner {
         }
 
         var perDay: [Date: Int] = [:]
+        for (id, fireDate) in delivered where id.hasPrefix(windowPrefix) {
+            perDay[calendar.startOfDay(for: fireDate), default: 0] += 1
+        }
         var result: [PlannedAlert] = []
         for alert in candidates.sorted(by: { $0.fireDate < $1.fireDate }) {
             let day = calendar.startOfDay(for: alert.fireDate)

@@ -17,9 +17,9 @@ final class AlertPlannerTests: XCTestCase {
     }
 
     private func plan(_ windows: [RiskWindow], settings: AlertSettings = AlertSettings(), now: Date? = nil,
-                      notified: Set<String> = [], tz: String = "America/Chicago") -> [PlannedAlert] {
+                      delivered: [String: Date] = [:], tz: String = "America/Chicago") -> [PlannedAlert] {
         AlertPlanner.plan(windows: windows, settings: settings, unit: .inHg, now: now ?? date(10, 6),
-                          alreadyNotified: notified, calendar: calendar(tz))
+                          delivered: delivered, calendar: calendar(tz))
     }
 
     func testFiresLeadHoursBefore() {
@@ -72,7 +72,21 @@ final class AlertPlannerTests: XCTestCase {
     }
 
     func testAlreadyNotifiedSkipped() {
-        XCTAssertTrue(plan([window("a", start: date(10, 15), end: date(10, 20))], notified: ["a"]).isEmpty)
+        XCTAssertTrue(plan([window("a", start: date(10, 15), end: date(10, 20))], delivered: ["isobar.window.a": date(10, 7)]).isEmpty)
+    }
+
+    func testDeliveredAlertsCountTowardDailyCap() {
+        let delivered = ["isobar.window.x": date(10, 7), "isobar.window.y": date(10, 8)]
+        let ws = [window("a", start: date(10, 15), end: date(10, 20)),
+                  window("b", start: date(11, 15), end: date(11, 20))]
+        let out = plan(ws, now: date(10, 9), delivered: delivered)
+        XCTAssertEqual(out.map(\.id), ["isobar.window.b"])
+    }
+
+    func testSummaryIdsInDeliveredDoNotCountTowardCap() {
+        let delivered = ["isobar.summary.2027-01-10": date(10, 7), "isobar.window.x": date(10, 8)]
+        let out = plan([window("a", start: date(10, 15), end: date(10, 20))], now: date(10, 9), delivered: delivered)
+        XCTAssertEqual(out.map(\.id), ["isobar.window.a"])
     }
 
     func testDisabledReturnsEmpty() {
