@@ -1,0 +1,97 @@
+name: Isobar
+options:
+  bundleIdPrefix: com.isobar
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+packages:
+  IsobarCore:
+    path: Packages/IsobarCore
+targets:
+  Isobar:
+    type: application
+    platform: iOS
+    sources:
+      - Isobar
+      - Shared
+    dependencies:
+      - package: IsobarCore
+      - target: IsobarWidgets
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.isobar.app
+        CODE_SIGN_ENTITLEMENTS: Isobar/Isobar.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Isobar/Info.plist
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: Isobar/Info.plist
+      properties:
+        CFBundleDisplayName: Isobar
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.isobar.app.refresh]
+        NSLocationWhenInUseUsageDescription: "Isobar uses your location to get the pressure forecast where you are. It never leaves your iPhone except to ask Apple Weather for the forecast."
+        NSMotionUsageDescription: "Isobar reads your iPhone's barometer to show live air pressure."
+  IsobarWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - IsobarWidgets
+      - Shared
+    dependencies:
+      - package: IsobarCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.isobar.app.widgets
+        CODE_SIGN_ENTITLEMENTS: IsobarWidgets/IsobarWidgets.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: IsobarWidgets/Info.plist
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SKIP_INSTALL: YES
+    info:
+      path: IsobarWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Isobar
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  IsobarTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - IsobarTests
+    dependencies:
+      - target: Isobar
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.isobar.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Isobar:
+    build:
+      targets:
+        Isobar: all
+        IsobarWidgets: all
+        IsobarTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - IsobarTests

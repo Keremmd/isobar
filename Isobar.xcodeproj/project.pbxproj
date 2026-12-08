@@ -1,0 +1,641 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2566AFAB1C41DC336DBC5B5D /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345A9BA0118699FFA90866DC /* SnapshotStore.swift */; };
+		47300020B28718E8CD894A7D /* IsobarCore in Frameworks */ = {isa = PBXBuildFile; productRef = 774A7AFB3B296A9248632811 /* IsobarCore */; };
+		5084DDDF4546963668979083 /* IsobarWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E6B2A95302850C79D3410AE /* IsobarWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		70EB0C0A6E0730C7898A9F4C /* IsobarWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BE1FF0E559F684AA55DC6FB /* IsobarWidgetsBundle.swift */; };
+		869C1F9B85857ACEA1F112C9 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 554CF912750C6A1BB74E921A /* Models.swift */; };
+		8DF46840496C4C28DA9545BC /* IsobarCore in Frameworks */ = {isa = PBXBuildFile; productRef = F91434C2A06DC02502C78FBF /* IsobarCore */; };
+		8E80299A713F8AC51D6FBD0E /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 554CF912750C6A1BB74E921A /* Models.swift */; };
+		9364173D2C35C8993A1E410E /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AC1359994E66FA3595C2D5 /* AppGroup.swift */; };
+		D8E900961EFDB59BAC05EECD /* IsobarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */; };
+		F00A601C6F49EA4609C53DF5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C430CEE49DEF5D3713922B5D /* Assets.xcassets */; };
+		F7338D787D2F392BC73876CE /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AC1359994E66FA3595C2D5 /* AppGroup.swift */; };
+		FD3048FCA22EA33D6342AF01 /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345A9BA0118699FFA90866DC /* SnapshotStore.swift */; };
+		FD9F4D7350D5D6EE5AE0C5D0 /* SnapshotStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B058A65663A38A3F091DD78 /* SnapshotStoreTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		15552E2F097599C02C254BF7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C84D25A08CCA3C53F637E481 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BC3BE6CE7939A4A6B4912401;
+			remoteInfo = IsobarWidgets;
+		};
+		E7C4E56E6DC67F4CB20A6D5E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C84D25A08CCA3C53F637E481 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8B867A1589929FC7A839EBDB;
+			remoteInfo = Isobar;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		FC200BF24F8D4258D011B910 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5084DDDF4546963668979083 /* IsobarWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		05AC1359994E66FA3595C2D5 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
+		2BE1FF0E559F684AA55DC6FB /* IsobarWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsobarWidgetsBundle.swift; sourceTree = "<group>"; };
+		2E27E392C61D83DCC6496189 /* Isobar.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Isobar.entitlements; sourceTree = "<group>"; };
+		345A9BA0118699FFA90866DC /* SnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotStore.swift; sourceTree = "<group>"; };
+		554CF912750C6A1BB74E921A /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		5B08A53F6D626806F29EF700 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		7E2C65675BD3495957D6016E /* IsobarCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IsobarCore; path = Packages/IsobarCore; sourceTree = SOURCE_ROOT; };
+		7E6B2A95302850C79D3410AE /* IsobarWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IsobarWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		82F5CFDB5A2F9166547F4AF1 /* Isobar.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Isobar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B058A65663A38A3F091DD78 /* SnapshotStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotStoreTests.swift; sourceTree = "<group>"; };
+		9EF0EE532B4AA975F4970E23 /* IsobarWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IsobarWidgets.entitlements; sourceTree = "<group>"; };
+		C306961C7499948A47671367 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C430CEE49DEF5D3713922B5D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsobarApp.swift; sourceTree = "<group>"; };
+		FB228B82BACBBE8F9FC2344C /* IsobarTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IsobarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		27C7D2FCC50AB6726CF1BA63 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8DF46840496C4C28DA9545BC /* IsobarCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		935FC84A31CCF05AA636587A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				47300020B28718E8CD894A7D /* IsobarCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		44691B26AA10D32A02643748 /* IsobarTests */ = {
+			isa = PBXGroup;
+			children = (
+				8B058A65663A38A3F091DD78 /* SnapshotStoreTests.swift */,
+			);
+			path = IsobarTests;
+			sourceTree = "<group>";
+		};
+		5F98B3E277B4EFA639CA5BE2 /* IsobarWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				C306961C7499948A47671367 /* Info.plist */,
+				9EF0EE532B4AA975F4970E23 /* IsobarWidgets.entitlements */,
+				2BE1FF0E559F684AA55DC6FB /* IsobarWidgetsBundle.swift */,
+			);
+			path = IsobarWidgets;
+			sourceTree = "<group>";
+		};
+		7D07329415BEC8AEFE08A90E /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				C430CEE49DEF5D3713922B5D /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		CFABCD029DCDD9F6BA802CD0 /* Isobar */ = {
+			isa = PBXGroup;
+			children = (
+				5B08A53F6D626806F29EF700 /* Info.plist */,
+				2E27E392C61D83DCC6496189 /* Isobar.entitlements */,
+				E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */,
+				7D07329415BEC8AEFE08A90E /* Resources */,
+			);
+			path = Isobar;
+			sourceTree = "<group>";
+		};
+		D5F0ED8AC2F2B1D5B475D0C6 = {
+			isa = PBXGroup;
+			children = (
+				CFABCD029DCDD9F6BA802CD0 /* Isobar */,
+				44691B26AA10D32A02643748 /* IsobarTests */,
+				5F98B3E277B4EFA639CA5BE2 /* IsobarWidgets */,
+				FB8D324A917D689E7F6E45C1 /* Packages */,
+				D7C21C8D71314FA44626A144 /* Shared */,
+				F74C9BC59E816F96A0183EB7 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D7C21C8D71314FA44626A144 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				05AC1359994E66FA3595C2D5 /* AppGroup.swift */,
+				554CF912750C6A1BB74E921A /* Models.swift */,
+				345A9BA0118699FFA90866DC /* SnapshotStore.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		F74C9BC59E816F96A0183EB7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				82F5CFDB5A2F9166547F4AF1 /* Isobar.app */,
+				FB228B82BACBBE8F9FC2344C /* IsobarTests.xctest */,
+				7E6B2A95302850C79D3410AE /* IsobarWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FB8D324A917D689E7F6E45C1 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				7E2C65675BD3495957D6016E /* IsobarCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		03F8ED7221BF8F3375EF1FE6 /* IsobarTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 884607F164928FBA2FDCEEB2 /* Build configuration list for PBXNativeTarget "IsobarTests" */;
+			buildPhases = (
+				9E91516D178C2796E3E508C3 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6C3304CBC32BE6768A46EDD2 /* PBXTargetDependency */,
+			);
+			name = IsobarTests;
+			packageProductDependencies = (
+			);
+			productName = IsobarTests;
+			productReference = FB228B82BACBBE8F9FC2344C /* IsobarTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		8B867A1589929FC7A839EBDB /* Isobar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3166C42ADD70F4DF9A0A0650 /* Build configuration list for PBXNativeTarget "Isobar" */;
+			buildPhases = (
+				817879361C596058F044E8B6 /* Sources */,
+				69A560F160D8929181A5C4BA /* Resources */,
+				935FC84A31CCF05AA636587A /* Frameworks */,
+				FC200BF24F8D4258D011B910 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				99309CAAFE391B1ECF3A9D1A /* PBXTargetDependency */,
+			);
+			name = Isobar;
+			packageProductDependencies = (
+				774A7AFB3B296A9248632811 /* IsobarCore */,
+			);
+			productName = Isobar;
+			productReference = 82F5CFDB5A2F9166547F4AF1 /* Isobar.app */;
+			productType = "com.apple.product-type.application";
+		};
+		BC3BE6CE7939A4A6B4912401 /* IsobarWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9CC4784819A58FA13D787F3F /* Build configuration list for PBXNativeTarget "IsobarWidgets" */;
+			buildPhases = (
+				C47FC705942DF34C8D84658C /* Sources */,
+				27C7D2FCC50AB6726CF1BA63 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IsobarWidgets;
+			packageProductDependencies = (
+				F91434C2A06DC02502C78FBF /* IsobarCore */,
+			);
+			productName = IsobarWidgets;
+			productReference = 7E6B2A95302850C79D3410AE /* IsobarWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		C84D25A08CCA3C53F637E481 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					03F8ED7221BF8F3375EF1FE6 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					8B867A1589929FC7A839EBDB = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					BC3BE6CE7939A4A6B4912401 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = EBE8242BA3D2464A381A522B /* Build configuration list for PBXProject "Isobar" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = D5F0ED8AC2F2B1D5B475D0C6;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				39B5DE92B913197A2E3281D7 /* XCLocalSwiftPackageReference "Packages/IsobarCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F74C9BC59E816F96A0183EB7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8B867A1589929FC7A839EBDB /* Isobar */,
+				BC3BE6CE7939A4A6B4912401 /* IsobarWidgets */,
+				03F8ED7221BF8F3375EF1FE6 /* IsobarTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		69A560F160D8929181A5C4BA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F00A601C6F49EA4609C53DF5 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		817879361C596058F044E8B6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F7338D787D2F392BC73876CE /* AppGroup.swift in Sources */,
+				D8E900961EFDB59BAC05EECD /* IsobarApp.swift in Sources */,
+				869C1F9B85857ACEA1F112C9 /* Models.swift in Sources */,
+				2566AFAB1C41DC336DBC5B5D /* SnapshotStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9E91516D178C2796E3E508C3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD9F4D7350D5D6EE5AE0C5D0 /* SnapshotStoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C47FC705942DF34C8D84658C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9364173D2C35C8993A1E410E /* AppGroup.swift in Sources */,
+				70EB0C0A6E0730C7898A9F4C /* IsobarWidgetsBundle.swift in Sources */,
+				8E80299A713F8AC51D6FBD0E /* Models.swift in Sources */,
+				FD3048FCA22EA33D6342AF01 /* SnapshotStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6C3304CBC32BE6768A46EDD2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8B867A1589929FC7A839EBDB /* Isobar */;
+			targetProxy = E7C4E56E6DC67F4CB20A6D5E /* PBXContainerItemProxy */;
+		};
+		99309CAAFE391B1ECF3A9D1A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BC3BE6CE7939A4A6B4912401 /* IsobarWidgets */;
+			targetProxy = 15552E2F097599C02C254BF7 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		177A7525D319965CFB95C3B4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Isobar/Isobar.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Isobar/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.isobar.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		2A13201FC11094D95314DEBE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		43AACED75B5E3CED5D35BC3A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Isobar/Isobar.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Isobar/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.isobar.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		4EEDD5190593795D0879230F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		80509870B67311F14E086448 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.isobar.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Isobar.app/Isobar";
+			};
+			name = Release;
+		};
+		DFDAEC89C0A1C052B4C1C937 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = IsobarWidgets/IsobarWidgets.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = IsobarWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.isobar.app.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F64F115A0C5B6B184E402CC7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = IsobarWidgets/IsobarWidgets.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = IsobarWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.isobar.app.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		FA0DAC602A2E9E60896611D9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.isobar.app.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Isobar.app/Isobar";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3166C42ADD70F4DF9A0A0650 /* Build configuration list for PBXNativeTarget "Isobar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				177A7525D319965CFB95C3B4 /* Debug */,
+				43AACED75B5E3CED5D35BC3A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		884607F164928FBA2FDCEEB2 /* Build configuration list for PBXNativeTarget "IsobarTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FA0DAC602A2E9E60896611D9 /* Debug */,
+				80509870B67311F14E086448 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9CC4784819A58FA13D787F3F /* Build configuration list for PBXNativeTarget "IsobarWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DFDAEC89C0A1C052B4C1C937 /* Debug */,
+				F64F115A0C5B6B184E402CC7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EBE8242BA3D2464A381A522B /* Build configuration list for PBXProject "Isobar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2A13201FC11094D95314DEBE /* Debug */,
+				4EEDD5190593795D0879230F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		39B5DE92B913197A2E3281D7 /* XCLocalSwiftPackageReference "Packages/IsobarCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/IsobarCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		774A7AFB3B296A9248632811 /* IsobarCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IsobarCore;
+		};
+		F91434C2A06DC02502C78FBF /* IsobarCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IsobarCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = C84D25A08CCA3C53F637E481 /* Project object */;
+}
