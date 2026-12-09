@@ -70,7 +70,8 @@ final class AccessibilityAuditTests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
 
-        let logButton = app.buttons["Log headache"]
+        let logButton = app.buttons["logHeadache"]
+        let scrollView = app.scrollViews.firstMatch
         let footer = app.staticTexts["Sample data"]
         let reachedFooter = footer.exists && footer.isHittable
 
@@ -79,7 +80,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let viewport = CGRect(x: 0, y: contentTop, width: app.frame.width, height: bottom - contentTop)
         var inFull = Set<String>()
         var partlyShown = Set<String>()
-        for (index, text) in app.scrollViews.firstMatch.staticTexts.allElementsBoundByIndex.enumerated()
+        for (index, text) in scrollView.staticTexts.allElementsBoundByIndex.enumerated()
         where !text.label.isEmpty {
             seen.insert(index)
             if viewport.contains(text.frame) {
@@ -92,7 +93,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
         try app.performAccessibilityAudit { issue in
             let excused = Self.excuses(issue, viewport: viewport, inFull: inFull, partlyShown: partlyShown,
-                                       logButton: logButton)
+                                       scrollView: scrollView, logButton: logButton)
             if excused {
                 let element = issue.element.map { "\"\($0.label)\" \($0.frame)" } ?? "no element"
                 print("AUDIT EXCUSED \(name): \(issue.detailedDescription) | \(element)")
@@ -104,7 +105,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// Which audit findings are not the app's fault; everything else fails the test.
     private static func excuses(_ issue: XCUIAccessibilityAuditIssue, viewport: CGRect, inFull: Set<String>,
-                                partlyShown: Set<String>, logButton: XCUIElement) -> Bool {
+                                partlyShown: Set<String>, scrollView: XCUIElement, logButton: XCUIElement) -> Bool {
         switch issue.auditType {
         case .contrast, .textClipped:
             guard let element = issue.element else {
@@ -113,24 +114,39 @@ final class AccessibilityAuditTests: XCTestCase {
                 // excused only on a page where some text really is half under an edge.
                 return !partlyShown.isEmpty
             }
+            // Pinned elements, such as the Log button, never scroll under an edge, so their
+            // findings are always reported.
+            guard isScrollContent(element, in: scrollView) else { return false }
             // Text scrolling past the status bar's scroll edge or the Log button's fade is
             // deliberately faded, and the audit scrolls half-shown text partly under the
             // status bar itself, then reports the fade. Text wholly on screen is never
-            // excused; text half under an edge at rest is; anything else only if the audit
-            // found it clipped by an edge. The coverage check makes sure every text was
-            // audited wholly on screen on some page.
+            // excused; text half under an edge at rest is; other scroll content only if the
+            // audit found it outside the visible area. The coverage check makes sure every
+            // text was audited wholly on screen on some page.
             if inFull.contains(element.label) { return false }
             if partlyShown.contains(element.label) { return true }
-            return element.exists && !viewport.contains(element.frame)
+            return !viewport.contains(element.frame)
         case .dynamicType:
             // The pinned Log button stops growing at the first accessibility size so it
             // can't cover the screen, and shows the Large Content Viewer on long press
-            // instead, as system bars do.
-            guard let element = issue.element else { return false }
-            return element.label == "Log headache" && element.frame.intersects(logButton.frame)
+            // instead, as system bars do. Only findings inside that button are excused.
+            guard let element = issue.element, logButton.exists else { return false }
+            return !isScrollContent(element, in: scrollView) && logButton.frame.contains(element.frame)
         default:
             return false
         }
+    }
+
+    /// Whether the scroll view holds an element with this label at this same frame, both read
+    /// now. Anything else (the pinned Log button, or a node the scroll view doesn't expose)
+    /// isn't scroll content.
+    private static func isScrollContent(_ element: XCUIElement, in scrollView: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        return scrollView.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", element.label))
+            .allElementsBoundByIndex
+            .contains { $0.frame == frame }
     }
 
     /// Waits until an element holds the same frame twice in a row.

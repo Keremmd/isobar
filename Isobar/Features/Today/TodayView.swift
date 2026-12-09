@@ -265,6 +265,7 @@ struct TodayView: View {
         // a long press shows it large.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityShowsLargeContentViewer()
+        .accessibilityIdentifier("logHeadache")
         .padding(.horizontal, 20)
         .padding(.top, 14)
         .padding(.bottom, 6)
