@@ -10,7 +10,8 @@ struct TodayView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Query(sort: \HeadacheEntry.date) private var headaches: [HeadacheEntry]
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var headacheQuery = QueryGeneration()
     @ScaledMetric(relativeTo: .largeTitle) private var readingSize: CGFloat = 84
     @State private var unit: PressureUnit = SnapshotStore.shared.unit
     @State private var sheet: TodaySheet?
@@ -23,7 +24,12 @@ struct TodayView: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             ScrollView {
-                content(now: context.date)
+                // Re-keyed on every return to the foreground, so entries the widget or the
+                // control saved in another process are fetched again.
+                HeadacheReader { headaches in
+                    content(now: context.date, headaches: headaches)
+                }
+                .id(headacheQuery.value)
                     .padding(.horizontal, 20)
                     .padding(.top, 4)
                     .padding(.bottom, 24)
@@ -37,6 +43,7 @@ struct TodayView: View {
         }
         .sheet(item: $sheet) { sheetContent($0) }
         .onChange(of: coordinator.snapshot) { unit = SnapshotStore.shared.unit }
+        .onChange(of: scenePhase) { old, new in headacheQuery.scenePhaseChanged(from: old, to: new) }
         #if DEBUG
         .task { sheet = DebugLaunch.openSheet.flatMap(TodaySheet.init(rawValue:)) }
         #endif
@@ -45,12 +52,12 @@ struct TodayView: View {
     // MARK: States
 
     @ViewBuilder
-    private func content(now: Date) -> some View {
+    private func content(now: Date, headaches: [HeadacheEntry]) -> some View {
         if coordinator.state == .needsLocation {
             NeedsLocationCard()
                 .padding(.top, 56)
         } else if let snapshot = coordinator.snapshot {
-            forecast(snapshot, now: now)
+            forecast(snapshot, now: now, headaches: headaches)
         } else if case .failed(let message) = coordinator.state {
             unavailable(message)
         } else {
@@ -92,16 +99,16 @@ struct TodayView: View {
 
     // MARK: Forecast
 
-    private func forecast(_ snapshot: ForecastSnapshot, now: Date) -> some View {
+    private func forecast(_ snapshot: ForecastSnapshot, now: Date, headaches: [HeadacheEntry]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             header(snapshot, now: now)
             reading(snapshot, now: now)
                 .padding(.top, 8)
             risk(snapshot)
                 .padding(.top, 22)
-            chart(snapshot, now: now)
+            chart(snapshot, now: now, headaches: headaches)
                 .padding(.top, 36)
-            details(snapshot)
+            details(snapshot, loggedCount: headaches.count)
                 .padding(.top, 32)
             AttributionFooter(isSampleData: snapshot.isSampleData == true)
                 .padding(.top, 28)
@@ -203,7 +210,7 @@ struct TodayView: View {
         }
     }
 
-    private func chart(_ snapshot: ForecastSnapshot, now: Date) -> some View {
+    private func chart(_ snapshot: ForecastSnapshot, now: Date, headaches: [HeadacheEntry]) -> some View {
         let data = PressureChartData(series: snapshot.series, personalThreshold: snapshot.personalThreshold,
                                      headaches: headaches.map(\.date), now: now, isPro: store.isPro,
                                      unit: unit, calendar: calendar)
@@ -237,9 +244,9 @@ struct TodayView: View {
         }
     }
 
-    private func details(_ snapshot: ForecastSnapshot) -> some View {
+    private func details(_ snapshot: ForecastSnapshot, loggedCount: Int) -> some View {
         VStack(spacing: 0) {
-            ThresholdRow(threshold: snapshot.personalThreshold, isPro: store.isPro, loggedCount: headaches.count,
+            ThresholdRow(threshold: snapshot.personalThreshold, isPro: store.isPro, loggedCount: loggedCount,
                          unit: unit, onUpgrade: { sheet = .upgrade })
                 .padding(.horizontal, 18)
                 .padding(.vertical, 16)

@@ -25,6 +25,7 @@
 		3D616E14F3AB7BEB839B7590 /* LogHeadacheControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6AFC1D42D38A44755B5C6C /* LogHeadacheControl.swift */; };
 		3DEC5CA82F8E0F25884A616D /* ButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3A84A3B522636628A6CEE6 /* ButtonStyles.swift */; };
 		3E36B894542F97EE8426496A /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB49DDE5AC4FDEDF5B0C387 /* WidgetParts.swift */; };
+		3E83BB08ACD5829E3BF7067E /* HeadacheReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB20D66188286C26CE8FA7EC /* HeadacheReader.swift */; };
 		47300020B28718E8CD894A7D /* IsobarCore in Frameworks */ = {isa = PBXBuildFile; productRef = 774A7AFB3B296A9248632811 /* IsobarCore */; };
 		4D13655F6C60CED9B2D6E9DA /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB47247FE3597430D2A6EB1 /* Store.swift */; };
 		5084DDDF4546963668979083 /* IsobarWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E6B2A95302850C79D3410AE /* IsobarWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -65,6 +66,7 @@
 		D5067EA6C790436576976F6F /* LockScreenViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4932E48803C3B3F4685A1470 /* LockScreenViews.swift */; };
 		D6DD903269ED9C8CF05A33FB /* ReadingText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C52D17DB318280D48C3857AA /* ReadingText.swift */; };
 		D8E900961EFDB59BAC05EECD /* IsobarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */; };
+		D9342A30B39982123C72FF19 /* QueryGenerationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53983672467FC4C931564E80 /* QueryGenerationTests.swift */; };
 		DA991CBB9DCE909EC4BD9055 /* WidgetGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60212365FC342368A682252 /* WidgetGallery.swift */; };
 		DAC89C7BFBF1384A3347216A /* Isobar.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 16CD02D5F38AC431012BCF19 /* Isobar.storekit */; };
 		DF5378B1CB327DE95043985D /* SheetAuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6932BF90CB1A4305952A7916 /* SheetAuditTests.swift */; };
@@ -144,6 +146,7 @@
 		4E375539A976B8C47F094AE2 /* HeadacheWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadacheWriterTests.swift; sourceTree = "<group>"; };
 		500EC1A709BD0C7071DE3CEA /* AttributionFooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttributionFooter.swift; sourceTree = "<group>"; };
 		52B4A2C77CAA15D31B1AF23D /* InsightsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsCard.swift; sourceTree = "<group>"; };
+		53983672467FC4C931564E80 /* QueryGenerationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueryGenerationTests.swift; sourceTree = "<group>"; };
 		554CF912750C6A1BB74E921A /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		5667CA301546755794F6E908 /* DebugLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLaunch.swift; sourceTree = "<group>"; };
 		5B08A53F6D626806F29EF700 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -187,6 +190,7 @@
 		E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsobarApp.swift; sourceTree = "<group>"; };
 		F14956AD239515C874E6EEEA /* ClockFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockFormat.swift; sourceTree = "<group>"; };
 		F37CECD07ECFB36EB128F545 /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
+		FB20D66188286C26CE8FA7EC /* HeadacheReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadacheReader.swift; sourceTree = "<group>"; };
 		FB228B82BACBBE8F9FC2344C /* IsobarTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IsobarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -250,6 +254,7 @@
 				09F126313BD975DC734C09DA /* HistoryTests.swift */,
 				0708BC3CEEE5C926D7BF3751 /* LogHeadacheIntentTests.swift */,
 				6BB75231C4AF8533081FC969 /* PressureChartDataTests.swift */,
+				53983672467FC4C931564E80 /* QueryGenerationTests.swift */,
 				9B4789254FCC3B1620D317AE /* RefreshCoordinatorTests.swift */,
 				8B058A65663A38A3F091DD78 /* SnapshotStoreTests.swift */,
 				20B280C69070F762F26BE126 /* StoreTests.swift */,
@@ -315,6 +320,7 @@
 			isa = PBXGroup;
 			children = (
 				500EC1A709BD0C7071DE3CEA /* AttributionFooter.swift */,
+				FB20D66188286C26CE8FA7EC /* HeadacheReader.swift */,
 				6AA9A68EF12078C7EEA377BF /* NeedsLocationCard.swift */,
 				D7A135B19032456D634737E2 /* PressureChart.swift */,
 				6FA0A64D718FF097DBF6D670 /* PressureChartData.swift */,
@@ -565,6 +571,7 @@
 				3DEC5CA82F8E0F25884A616D /* ButtonStyles.swift in Sources */,
 				CB59E780F8264E387993B1C3 /* ClockFormat.swift in Sources */,
 				5E06332DEEE296C54812F0EF /* DebugLaunch.swift in Sources */,
+				3E83BB08ACD5829E3BF7067E /* HeadacheReader.swift in Sources */,
 				1DD2132709C773311E62E0C9 /* HeadacheWriter.swift in Sources */,
 				2E95352395ABBBF996B105D7 /* HistoryCopy.swift in Sources */,
 				72238614E3EAF0ACE6D6BAC5 /* HistoryView.swift in Sources */,
@@ -611,6 +618,7 @@
 				95B22A9C61F8272942D85C83 /* HistoryTests.swift in Sources */,
 				0303AA524B8A4CB2CB3AB7E9 /* LogHeadacheIntentTests.swift in Sources */,
 				DFD0CF7C5BD3D1E6012CE006 /* PressureChartDataTests.swift in Sources */,
+				D9342A30B39982123C72FF19 /* QueryGenerationTests.swift in Sources */,
 				54E44688E00D52F0BE365C09 /* RefreshCoordinatorTests.swift in Sources */,
 				FD9F4D7350D5D6EE5AE0C5D0 /* SnapshotStoreTests.swift in Sources */,
 				9CA43907BA01B9F7AA74D0DB /* StoreTests.swift in Sources */,

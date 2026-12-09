@@ -43,21 +43,50 @@ final class WidgetTimelineTests: XCTestCase {
 
     // MARK: Entries
 
-    func testEntriesAreHourlyFromTheCurrentHourThroughTheSeriesEnd() {
+    func testDataEntriesStopTwelveHoursBeforeTheSeriesEndThenRunOut() throws {
         let result = build(snapshot(series(to: 20)), now: at(0.4))
-        XCTAssertEqual(result.entries.count, 21)
+        XCTAssertEqual(result.entries.count, 10, "now … now + 8 h, then the run-out entry")
         XCTAssertEqual(result.entries.first?.date, t0, "starts at the current hour")
-        XCTAssertEqual(result.entries.last?.date, at(20), "ends at the series end")
         for (a, b) in zip(result.entries, result.entries.dropFirst()) {
             XCTAssertEqual(b.date.timeIntervalSince(a.date), 3600)
         }
-        XCTAssertEqual(result.reload, .atEnd)
+        let data = result.entries.dropLast()
+        XCTAssertEqual(data.last?.date, at(8), "the last hour with a full 12 h look-ahead")
+        XCTAssertTrue(data.allSatisfy { $0.forecast?.headline != nil })
+
+        let runOut = try XCTUnwrap(result.entries.last)
+        XCTAssertEqual(runOut.date, at(9))
+        XCTAssertNil(runOut.forecast?.headline, "no risk claimed over less than 12 h of data")
+        XCTAssertNil(runOut.forecast?.nextWindow)
+        XCTAssertEqual(result.reload, .after(at(10)))
+    }
+
+    func testASeriesEndingWithinTwelveHoursRunsOutAtOnce() throws {
+        // A drop just past the cached series could never show: claim nothing.
+        let result = build(snapshot(series(to: 10, dropStart: 11)), now: at(0.4))
+        XCTAssertEqual(result.entries.count, 1)
+        let entry = try XCTUnwrap(result.entries.first)
+        XCTAssertEqual(entry.date, t0)
+        let forecast = try XCTUnwrap(entry.forecast)
+        XCTAssertNil(forecast.headline)
+        XCTAssertNil(forecast.nextWindow)
+        XCTAssertEqual(forecast.hPa, 1016, "still the cached pressure for this hour")
+        XCTAssertEqual(result.reload, .after(at(1)))
+    }
+
+    func testNoEntryWithARiskLooksAheadPastTheSeries() {
+        let series = series()
+        let end = series.last!.date
+        for entry in build(snapshot(series), now: t0).entries where entry.forecast?.headline != nil {
+            XCTAssertLessThanOrEqual(entry.date, end.addingTimeInterval(-12 * 3600))
+        }
     }
 
     func testTimelineIsCappedAtFortyEightEntries() {
-        let result = build(snapshot(series(to: 48)), now: t0)
+        let result = build(snapshot(series(to: 72)), now: t0)
         XCTAssertEqual(result.entries.count, 48)
         XCTAssertEqual(result.entries.last?.date, at(47))
+        XCTAssertEqual(result.reload, .atEnd, "capped before the run-out hour, so reload at the end")
     }
 
     func testEachHourRecomputesItsHeadlineAndNextWindow() throws {
@@ -65,7 +94,7 @@ final class WidgetTimelineTests: XCTestCase {
         let snap = snapshot(series)
         let entries = build(snap, now: t0).entries
         let classifier = RiskClassifier(personalThreshold: nil)
-        for entry in entries {
+        for entry in entries.dropLast() {
             XCTAssertEqual(entry.forecast?.headline,
                            HeadlineRisk.compute(series: series, classifier: classifier, now: entry.date))
         }

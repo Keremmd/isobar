@@ -18,7 +18,7 @@ struct WidgetForecast: Equatable, Sendable {
     var hPa: Double
     var trend: PressureTrend?
     /// The worst risk in the 12 hours from the entry's hour, as on Today. Nil once the cached
-    /// forecast no longer covers the entry's hour, so no risk is claimed without data.
+    /// series no longer covers those 12 hours, so no risk is claimed without data.
     var headline: Headline?
     /// The earliest risk window still running or ahead at the entry's hour.
     var nextWindow: RiskWindow?
@@ -28,10 +28,13 @@ struct WidgetForecast: Equatable, Sendable {
     var chart: [PressurePoint]
 }
 
-/// Builds widget timelines from the cached snapshot: hourly entries from the current hour
-/// through the end of the cached series, each with that hour's headline recomputed.
+/// Builds widget timelines from the cached snapshot: hourly entries from the current hour,
+/// each with that hour's headline recomputed, for as long as the series covers the headline's
+/// full 12-hour look-ahead; then one entry that claims no risk until the app refreshes.
 enum WidgetTimeline {
     static let maxEntries = 48
+    /// A headline is never computed over less than this much future data.
+    static let lookAhead: TimeInterval = 12 * 3600
 
     enum Reload: Equatable, Sendable {
         case atEnd, never
@@ -48,24 +51,26 @@ enum WidgetTimeline {
             return Result(entries: [PressureEntry(date: now, isPro: isPro, unit: unit, forecast: nil)], reload: .never)
         }
         let first = hour(now)
-        guard first <= last.date else {
-            // The cached forecast has run out: the last value and its age, no risk, until the app refreshes.
-            let forecast = WidgetForecast(
-                placeName: snapshot.placeName, hPa: last.hPa, trend: nil, headline: nil, nextWindow: nil,
-                updatedAgo: WidgetCopy.updatedAgo(fetchedAt: snapshot.fetchedAt, now: first), chart: [])
-            return Result(entries: [PressureEntry(date: first, isPro: isPro, unit: unit, forecast: forecast)],
-                          reload: .after(first.addingTimeInterval(3600)))
-        }
-
+        let lastCovered = last.date.addingTimeInterval(-lookAhead)
         let classifier = RiskClassifier(personalThreshold: snapshot.personalThreshold)
-        let dates = stride(from: first.timeIntervalSince1970, through: last.date.timeIntervalSince1970, by: 3600)
-            .prefix(maxEntries)
-            .map { Date(timeIntervalSince1970: $0) }
-        let entries = dates.map { date in
+        let dates = first <= lastCovered
+            ? stride(from: first.timeIntervalSince1970, through: lastCovered.timeIntervalSince1970, by: 3600)
+                .prefix(maxEntries)
+                .map { Date(timeIntervalSince1970: $0) }
+            : []
+        var entries = dates.map { date in
             PressureEntry(date: date, isPro: isPro, unit: unit,
                           forecast: forecast(snapshot, classifier: classifier, at: date))
         }
-        return Result(entries: entries, reload: .atEnd)
+        if let lastDate = dates.last, lastDate < lastCovered {
+            return Result(entries: entries, reload: .atEnd)       // capped before the look-ahead runs short
+        }
+        // The look-ahead runs short from here: the cached value and its age, no risk, hourly
+        // until the app refreshes.
+        let runOut = dates.last.map { $0.addingTimeInterval(3600) } ?? first
+        entries.append(PressureEntry(date: runOut, isPro: isPro, unit: unit,
+                                     forecast: runOutForecast(snapshot, at: runOut)))
+        return Result(entries: entries, reload: .after(runOut.addingTimeInterval(3600)))
     }
 
     private static func forecast(_ snapshot: ForecastSnapshot, classifier: RiskClassifier, at date: Date) -> WidgetForecast {
@@ -79,6 +84,19 @@ enum WidgetTimeline {
             nextWindow: snapshot.windows.filter { $0.end > date }.min { $0.start < $1.start },
             updatedAgo: WidgetCopy.updatedAgo(fetchedAt: snapshot.fetchedAt, now: date),
             chart: series.filter { $0.date >= date && $0.date <= chartEnd })
+    }
+
+    /// The cached pressure for `date` (the last value once past the series), with no headline,
+    /// window or chart.
+    private static func runOutForecast(_ snapshot: ForecastSnapshot, at date: Date) -> WidgetForecast {
+        let series = snapshot.series
+        return WidgetForecast(
+            placeName: snapshot.placeName,
+            hPa: PressureInterpolation.hPa(at: date, in: series) ?? series.last?.hPa ?? snapshot.currentHPa,
+            trend: PressureTrend.compute(series: series, now: date),
+            headline: nil, nextWindow: nil,
+            updatedAgo: WidgetCopy.updatedAgo(fetchedAt: snapshot.fetchedAt, now: date),
+            chart: [])
     }
 
     private static func hour(_ date: Date) -> Date {
