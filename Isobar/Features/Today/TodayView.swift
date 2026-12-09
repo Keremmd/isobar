@@ -150,20 +150,18 @@ struct TodayView: View {
         let trend = PressureTrend.compute(series: snapshot.series, now: now)
         let value = unit.formatValue(snapshot.currentHPa)
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(value)
-                    .font(Theme.reading(size: readingSize))
-                    .tracking(-readingSize * 0.025)
-                    .foregroundStyle(Theme.ink)
-                    .contentTransition(.numericText(value: snapshot.currentHPa))
-                    .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: snapshot.currentHPa)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                Text(unit.rawValue)
-                    .font(.title2)
-                    .foregroundStyle(Theme.secondaryInk)
-                    .fixedSize()
-            }
+            // One text run, value and unit together, so they scale, wrap and scroll as one.
+            (Text(value)
+                .font(Theme.reading(size: readingSize))
+                .tracking(-readingSize * 0.025)
+                .foregroundStyle(Theme.ink)
+             + Text(verbatim: "  \(unit.rawValue)")
+                .font(.title2)
+                .foregroundStyle(Theme.secondaryInk))
+                .contentTransition(.numericText(value: snapshot.currentHPa))
+                .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: snapshot.currentHPa)
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
             if let trend {
                 Label(trend.title, systemImage: Self.symbol(for: trend))
                     .font(.title3)

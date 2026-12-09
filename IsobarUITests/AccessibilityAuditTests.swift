@@ -78,7 +78,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let bottom = logButton.frame.minY - 14
         let viewport = CGRect(x: 0, y: contentTop, width: app.frame.width, height: bottom - contentTop)
         var inFull = Set<String>()
-        var partlyShown = false
+        var partlyShown = Set<String>()
         for (index, text) in app.scrollViews.firstMatch.staticTexts.allElementsBoundByIndex.enumerated()
         where !text.label.isEmpty {
             seen.insert(index)
@@ -86,36 +86,51 @@ final class AccessibilityAuditTests: XCTestCase {
                 inFull.insert(text.label)
                 auditedInFull.insert(index)
             } else if viewport.intersects(text.frame) {
-                partlyShown = true
+                partlyShown.insert(text.label)
             }
         }
 
         try app.performAccessibilityAudit { issue in
-            guard let element = issue.element else {
-                // To check text that is half under an edge, the audit scrolls it into view
-                // itself and can't always name it afterwards. Such unnamed contrast and
-                // clipping findings are excused only on a page where some text really is
-                // half under an edge.
-                return [.contrast, .textClipped].contains(issue.auditType) && partlyShown
+            let excused = Self.excuses(issue, viewport: viewport, inFull: inFull, partlyShown: partlyShown,
+                                       logButton: logButton)
+            if excused {
+                let element = issue.element.map { "\"\($0.label)\" \($0.frame)" } ?? "no element"
+                print("AUDIT EXCUSED \(name): \(issue.detailedDescription) | \(element)")
             }
-            switch issue.auditType {
-            case .contrast:
-                // Text scrolling past the status bar's scroll edge or the Log button's fade is
-                // deliberately faded, and the audit scrolls half-shown text partly under the
-                // status bar itself, then reports the fade as low contrast. So contrast counts
-                // only for text wholly on screen at this resting position; the coverage check
-                // makes sure every text was, on some page.
-                return !inFull.contains(element.label)
-            case .dynamicType:
-                // The pinned Log button stops growing at the first accessibility size so it
-                // can't cover the screen, and shows the Large Content Viewer on long press
-                // instead, as system bars do.
-                return element.label == "Log headache" && element.frame.intersects(logButton.frame)
-            default:
-                return false
-            }
+            return excused
         }
         return reachedFooter
+    }
+
+    /// Which audit findings are not the app's fault; everything else fails the test.
+    private static func excuses(_ issue: XCUIAccessibilityAuditIssue, viewport: CGRect, inFull: Set<String>,
+                                partlyShown: Set<String>, logButton: XCUIElement) -> Bool {
+        switch issue.auditType {
+        case .contrast, .textClipped:
+            guard let element = issue.element else {
+                // To check text that is half under an edge, the audit scrolls it into view
+                // itself and can't always name it afterwards. Such unnamed findings are
+                // excused only on a page where some text really is half under an edge.
+                return !partlyShown.isEmpty
+            }
+            // Text scrolling past the status bar's scroll edge or the Log button's fade is
+            // deliberately faded, and the audit scrolls half-shown text partly under the
+            // status bar itself, then reports the fade. Text wholly on screen is never
+            // excused; text half under an edge at rest is; anything else only if the audit
+            // found it clipped by an edge. The coverage check makes sure every text was
+            // audited wholly on screen on some page.
+            if inFull.contains(element.label) { return false }
+            if partlyShown.contains(element.label) { return true }
+            return element.exists && !viewport.contains(element.frame)
+        case .dynamicType:
+            // The pinned Log button stops growing at the first accessibility size so it
+            // can't cover the screen, and shows the Large Content Viewer on long press
+            // instead, as system bars do.
+            guard let element = issue.element else { return false }
+            return element.label == "Log headache" && element.frame.intersects(logButton.frame)
+        default:
+            return false
+        }
     }
 
     /// Waits until an element holds the same frame twice in a row.
