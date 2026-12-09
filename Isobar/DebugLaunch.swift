@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import SwiftData
 import IsobarCore
 
 /// Launch arguments for simulator screenshots and manual testing. Never compiled into Release.
@@ -18,6 +19,39 @@ enum DebugLaunch {
 
     /// `-debugPro` treats the user as subscribed.
     static var forcesPro: Bool { arguments.contains("-debugPro") }
+
+    /// `-seedHeadaches N` replaces the log with N entries spread over the past 20 days.
+    static var seedHeadaches: Int? {
+        guard let i = arguments.firstIndex(of: "-seedHeadaches"), i + 1 < arguments.count else { return nil }
+        return Int(arguments[i + 1])
+    }
+
+    /// Entries at the bottoms of the mock series' daily tide (its drop starts two hours before
+    /// the current hour, as in the `high` and `calm` scenarios), newest first-ish, varied in
+    /// severity, kind and note.
+    @MainActor
+    static func seedHeadaches(_ count: Int, context: ModelContext, now: Date = Date()) {
+        try? context.delete(model: HeadacheEntry.self)
+        let hour = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 3600).rounded(.down) * 3600)
+        let tide = hour.addingTimeInterval(-2 * 3600 + 0.75 * 86_400 - 1800)
+        let kinds: [String?] = ["migraine", nil, "tension", "sinus", nil, "migraine", "other"]
+        let notes = ["Behind the eyes", "", "Woke up with it", "", "Light sensitive", "", ""]
+        let cell = SnapshotStore.shared.location?.cell
+        for i in 0..<max(count, 0) {
+            let daysBack = count == 1 ? 1 : 1 + Int((Double(i) * 19 / Double(count - 1)).rounded())
+            var date = tide.addingTimeInterval(-Double(daysBack) * 86_400)
+            date = Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 3600).rounded() * 3600)
+            context.insert(HeadacheEntry(date: date, severity: [2, 3, 1, 2, 3, 2, 1][i % 7], kind: kinds[i % 7],
+                                         note: notes[i % 7], cell: cell))
+        }
+        try? context.save()
+    }
+
+    /// `-openSheet log|history` opens that sheet on Today at launch.
+    static var openSheet: String? {
+        guard let i = arguments.firstIndex(of: "-openSheet"), i + 1 < arguments.count else { return nil }
+        return arguments[i + 1]
+    }
 
     /// `-mockSensor` shows a fixed barometer reading where there is no sensor (the simulator).
     static var mockSensorHPa: Double? { arguments.contains("-mockSensor") ? 1008.6 : nil }

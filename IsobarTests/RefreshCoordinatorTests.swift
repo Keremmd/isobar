@@ -179,6 +179,30 @@ final class RefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(source.bundleCalls, 1)
     }
 
+    func testRefreshPublishesTheLearnersResultForFreeUsersToo() async throws {
+        setLocation(austin, "Austin, TX")
+        useDrop(7)
+        let coordinator = makeCoordinator()
+        XCTAssertNil(coordinator.thresholdResult)
+        await coordinator.refresh(reason: .userPull)
+
+        let result = try XCTUnwrap(coordinator.thresholdResult)
+        guard case .insufficientData(let logs, _) = result.status else { return XCTFail("\(result.status)") }
+        XCTAssertEqual(logs, 0)
+        XCTAssertNil(store.snapshot?.personalThreshold, "free users still get no personal threshold")
+    }
+
+    func testHeadacheLoggedBackfillsThenRefreshes() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        let calls = source.bundleCalls
+        clock.now = t0.addingTimeInterval(3600)
+        await coordinator.headacheLogged(at: t0.addingTimeInterval(-3 * 86_400))
+        XCTAssertEqual(source.hourlyCalls.count, 1, "the day around a past headache was backfilled")
+        XCTAssertEqual(source.bundleCalls, calls + 1, "then refreshed")
+    }
+
     func testProGetsModerateAlertsAndSummary() async throws {
         setLocation(austin, "Austin, TX")
         useDrop(4)

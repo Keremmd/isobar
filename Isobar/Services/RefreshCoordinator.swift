@@ -18,6 +18,9 @@ final class RefreshCoordinator {
     private(set) var state: State = .idle
     /// The last snapshot written, so views observe it instead of polling the store.
     private(set) var snapshot: ForecastSnapshot?
+    /// What the learner made of the logged headaches on the last recompute. Set for free and
+    /// Pro users alike; only Pro surfaces it (the snapshot's threshold and the insights card).
+    private(set) var thresholdResult: ThresholdResult?
 
     @ObservationIgnored private let source: any WeatherSource
     @ObservationIgnored private let store: SnapshotStore
@@ -146,8 +149,9 @@ final class RefreshCoordinator {
         let isPro = store.isPro
         let learning = try history.allSegments(from: now.addingTimeInterval(-Self.learningWindow), to: now)
         let headaches = try modelContainer.mainContext.fetch(FetchDescriptor<HeadacheEntry>()).map(\.date)
-        let learned = ThresholdLearner.learn(series: learning, headaches: headaches, now: now).threshold
-        let threshold = isPro ? learned : nil
+        let result = ThresholdLearner.learn(series: learning, headaches: headaches, now: now)
+        thresholdResult = result
+        let threshold = isPro ? result.threshold : nil
 
         let classifier = RiskClassifier(personalThreshold: threshold)
         let windows = RiskWindows.find(series: series, levels: classifier.levels(for: series))
@@ -239,6 +243,19 @@ final class RefreshCoordinator {
         } catch {
             Self.log.error("Headache backfill failed: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    // MARK: Headaches
+
+    /// After an entry is saved: fill in the pressure around it, then re-learn.
+    func headacheLogged(at date: Date) async {
+        await backfill(for: date)
+        await refresh(reason: .userPull)
+    }
+
+    /// After an entry is deleted: re-learn without it.
+    func headacheDeleted() async {
+        await refresh(reason: .userPull)
     }
 
     // MARK: Budget

@@ -62,6 +62,15 @@ enum TodayCopy {
         return String(localized: "Pressure holds near \(from) \(name) through \(through)")
     }
 
+    /// The Threshold row's note for Pro users who have no threshold yet.
+    static func thresholdLearning(logged: Int) -> String {
+        switch ThresholdLearner.minLogs - logged {
+        case ...0: String(localized: "Still learning from your logs. Keep logging headaches.")
+        case 1: String(localized: "Log 1 more headache and Isobar learns the drop that matters to you")
+        case let remaining: String(localized: "Log \(remaining) more headaches and Isobar learns the drop that matters to you")
+        }
+    }
+
     /// "Updated 3 h ago" once the forecast is more than 2 hours old.
     static func updatedAgo(fetchedAt: Date, now: Date) -> String? {
         let age = now.timeIntervalSince(fetchedAt)

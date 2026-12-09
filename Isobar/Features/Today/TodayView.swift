@@ -16,7 +16,7 @@ struct TodayView: View {
     @State private var sheet: TodaySheet?
 
     private enum TodaySheet: String, Identifiable {
-        case upgrade, log, settings
+        case upgrade, log, settings, history
         var id: String { rawValue }
     }
 
@@ -35,8 +35,11 @@ struct TodayView: View {
         .safeAreaInset(edge: .bottom) {
             if coordinator.state != .needsLocation { logButton }
         }
-        .sheet(item: $sheet) { placeholder(for: $0) }
+        .sheet(item: $sheet) { sheetContent($0) }
         .onChange(of: coordinator.snapshot) { unit = SnapshotStore.shared.unit }
+        #if DEBUG
+        .task { sheet = DebugLaunch.openSheet.flatMap(TodaySheet.init(rawValue:)) }
+        #endif
     }
 
     // MARK: States
@@ -120,21 +123,28 @@ struct TodayView: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            Button { sheet = .settings } label: {
-                Image(systemName: "gearshape")
-                    .font(.title3)
-                    .foregroundStyle(Theme.secondaryInk)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .accessibilityLabel(String(localized: "Settings"))
-            .accessibilityShowsLargeContentViewer {
-                Label(String(localized: "Settings"), systemImage: "gearshape")
+            HStack(spacing: 0) {
+                headerButton(String(localized: "History"), symbol: "clock.arrow.circlepath", to: .history)
+                headerButton(String(localized: "Settings"), symbol: "gearshape", to: .settings)
             }
             .padding(.top, -8)
             .padding(.trailing, -10)
+        }
+    }
+
+    private func headerButton(_ title: String, symbol: String, to destination: TodaySheet) -> some View {
+        Button { sheet = destination } label: {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(Theme.secondaryInk)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityLabel(title)
+        .accessibilityShowsLargeContentViewer {
+            Label(title, systemImage: symbol)
         }
     }
 
@@ -277,12 +287,21 @@ struct TodayView: View {
         }
     }
 
-    /// Stand-ins until Tasks 11 and 13 build the real sheets.
+    @ViewBuilder
+    private func sheetContent(_ sheet: TodaySheet) -> some View {
+        switch sheet {
+        case .log: LogHeadacheSheet()
+        case .history: HistoryView(unit: unit, onUpgrade: { self.sheet = .upgrade })
+        case .upgrade, .settings: placeholder(for: sheet)
+        }
+    }
+
+    /// Stand-ins until Task 13 builds the upgrade and settings sheets.
     private func placeholder(for sheet: TodaySheet) -> some View {
         let title = switch sheet {
         case .upgrade: String(localized: "Isobar Pro")
-        case .log: String(localized: "Log headache")
         case .settings: String(localized: "Settings")
+        case .log, .history: ""
         }
         return Text(title)
             .font(.title2.weight(.semibold))

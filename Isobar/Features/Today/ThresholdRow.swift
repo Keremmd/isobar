@@ -45,11 +45,7 @@ struct ThresholdRow: View {
         }
     }
 
-    private var learningNote: String {
-        loggedCount < ThresholdLearner.minLogs
-            ? String(localized: "Log \(ThresholdLearner.minLogs - loggedCount) more headaches and Isobar learns the drop that matters to you")
-            : String(localized: "Still learning from your logs. Keep logging headaches.")
-    }
+    private var learningNote: String { TodayCopy.thresholdLearning(logged: loggedCount) }
 
     private func valueText(_ hPa: Double) -> some View {
         Text(verbatim: "\(unit.formatDelta(hPa)) / 12 h")
