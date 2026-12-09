@@ -13,6 +13,8 @@ final class RefreshCoordinator {
 
     enum Reason: Sendable {
         case foreground, background, userPull, locationChanged
+        /// Re-learn and re-classify from stored samples, never fetching (a headache was added or removed).
+        case recompute
     }
 
     private(set) var state: State = .idle
@@ -95,6 +97,8 @@ final class RefreshCoordinator {
         let previous = store.snapshot
         let lastFetch = previous?.cell == location.cell ? previous?.fetchedAt : nil
         let fresh = reason == .foreground && !CallBudget.isStale(lastFetch: lastFetch, now: now)
+            // A recompute reuses the stored samples, unless there is no snapshot to reuse yet.
+            || (reason == .recompute && previous != nil)
 
         var fetched: (current: Double, isSample: Bool)?
         if !fresh && reserveCall(now: now) {
@@ -247,15 +251,19 @@ final class RefreshCoordinator {
 
     // MARK: Headaches
 
-    /// After an entry is saved: fill in the pressure around it, then re-learn.
-    func headacheLogged(at date: Date) async {
-        await backfill(for: date)
-        await refresh(reason: .userPull)
+    /// After an entry is saved: fetch the day around it only when no stored sample is within an
+    /// hour of it in its cell, then re-learn from stored data. Never fetches a forecast bundle.
+    func headacheLogged(at date: Date, cell: LocationCell?) async {
+        if let cell = cell ?? store.location?.cell,
+           (try? history.hasSample(near: date, cell: cell)) == false {
+            await backfill(for: date)
+        }
+        await refresh(reason: .recompute)
     }
 
-    /// After an entry is deleted: re-learn without it.
+    /// After an entry is deleted: re-learn without it, from stored data.
     func headacheDeleted() async {
-        await refresh(reason: .userPull)
+        await refresh(reason: .recompute)
     }
 
     // MARK: Budget

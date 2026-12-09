@@ -38,6 +38,17 @@ struct PressureHistory {
         return candidates.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
     }
 
+    /// Whether a sample for `cell` lies within an hour of `date`'s hour.
+    func hasSample(near date: Date, cell: LocationCell) throws -> Bool {
+        let hour = Self.hour(date)
+        let lo = hour.addingTimeInterval(-3600), hi = hour.addingTimeInterval(3600)
+        let lat = cell.latitude, lon = cell.longitude
+        var descriptor = FetchDescriptor<PressureSample>(
+            predicate: #Predicate { $0.date >= lo && $0.date <= hi && $0.latitude == lat && $0.longitude == lon })
+        descriptor.fetchLimit = 1
+        return try !context.fetch(descriptor).isEmpty
+    }
+
     func oldestDate() throws -> Date? {
         var descriptor = FetchDescriptor<PressureSample>(sortBy: [SortDescriptor(\.date)])
         descriptor.fetchLimit = 1

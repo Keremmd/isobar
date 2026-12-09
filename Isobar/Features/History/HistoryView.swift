@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import IsobarCore
+import os
 
 /// Logged headaches, newest first, each with the pressure change in the 24 hours before it.
 /// Free users see the last 14 days; older rows wait behind "Unlock full history" and are
@@ -34,6 +35,7 @@ struct HistoryView: View {
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("historyTitle")
             Spacer(minLength: 12)
             Button(String(localized: "Done")) { dismiss() }
                 .font(.body)
@@ -195,9 +197,15 @@ struct HistoryView: View {
         })
     }
 
+    private static let log = Logger(subsystem: "com.isobar.app", category: "history")
+
     private func delete(_ entry: HeadacheEntry) {
-        modelContext.delete(entry)
-        try? modelContext.save()
+        do {
+            try HeadacheWriter.delete(entry, in: modelContext)
+        } catch {
+            Self.log.error("Deleting a headache failed: \(error.localizedDescription, privacy: .public)")
+            return
+        }
         Task { [coordinator] in await coordinator.headacheDeleted() }
     }
 }

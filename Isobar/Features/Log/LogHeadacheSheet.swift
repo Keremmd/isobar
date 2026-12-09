@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import IsobarCore
+import os
 
 /// Logging in one tap: it opens on now and Moderate, so Save is all most entries need.
 /// Time can move back up to 7 days; kind and note are optional.
@@ -16,6 +17,7 @@ struct LogHeadacheSheet: View {
     @State private var kind: String?
     @State private var note = ""
     @State private var saved = false
+    @State private var saveFailed = false
     @FocusState private var noteFocused: Bool
 
     private static let maxDaysBack = 7.0
@@ -56,6 +58,7 @@ struct LogHeadacheSheet: View {
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("logSheetTitle")
             Spacer(minLength: 12)
             Button(String(localized: "Cancel")) { dismiss() }
                 .font(.body)
@@ -122,6 +125,19 @@ struct LogHeadacheSheet: View {
     }
 
     private var saveButton: some View {
+        VStack(spacing: 10) {
+            if saveFailed {
+                Text("Couldn't save. Try again.")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.color(for: .high))
+                    .accessibilityIdentifier("saveError")
+            }
+            saveControl
+        }
+        .animation(nil, value: saveFailed)
+    }
+
+    private var saveControl: some View {
         Button(action: save) {
             Text("Save")
         }
@@ -183,12 +199,21 @@ struct LogHeadacheSheet: View {
         let entry = HeadacheEntry(date: when, severity: severity, kind: kind,
                                   note: note.trimmingCharacters(in: .whitespacesAndNewlines),
                                   cell: SnapshotStore.shared.location?.cell)
-        modelContext.insert(entry)
-        try? modelContext.save()
+        do {
+            try HeadacheWriter.save(entry, in: modelContext)
+        } catch {
+            Self.log.error("Saving a headache failed: \(error.localizedDescription, privacy: .public)")
+            saveFailed = true
+            return
+        }
+        saveFailed = false
         saved.toggle()
         dismiss()
-        Task { [coordinator] in await coordinator.headacheLogged(at: when) }
+        let cell = entry.cell
+        Task { [coordinator] in await coordinator.headacheLogged(at: when, cell: cell) }
     }
+
+    private static let log = Logger(subsystem: "com.isobar.app", category: "log")
 }
 
 /// Chips that sit side by side while they fit and wrap to the next line when they don't.

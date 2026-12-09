@@ -53,6 +53,9 @@ enum DebugLaunch {
         return arguments[i + 1]
     }
 
+    /// `-disableAnimations` turns UIKit and SwiftUI animations off, so UI tests see settled screens.
+    static var disablesAnimations: Bool { arguments.contains("-disableAnimations") }
+
     /// `-mockSensor` shows a fixed barometer reading where there is no sensor (the simulator).
     static var mockSensorHPa: Double? { arguments.contains("-mockSensor") ? 1008.6 : nil }
 }

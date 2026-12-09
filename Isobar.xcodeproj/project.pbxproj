@@ -12,7 +12,9 @@
 		1348A551D2931C94D0F30B30 /* LogHeadacheIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F9946FAD5C53BFF2D832456 /* LogHeadacheIntent.swift */; };
 		13B4F5F6CD5498757B669C96 /* LogHeadacheSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFF656766EF3F228C1D20548 /* LogHeadacheSheet.swift */; };
 		17C2820F898D6C86B9AD3564 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97576F72DF1E4AEA6F00499A /* NotificationScheduler.swift */; };
+		1DD2132709C773311E62E0C9 /* HeadacheWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E0B09231EE24C8A5B76334 /* HeadacheWriter.swift */; };
 		1F2D5B5D94F642DA10CDE840 /* PressureChartData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA0A64D718FF097DBF6D670 /* PressureChartData.swift */; };
+		216B0338B218FB4624470292 /* HeadacheWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E375539A976B8C47F094AE2 /* HeadacheWriterTests.swift */; };
 		2566AFAB1C41DC336DBC5B5D /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345A9BA0118699FFA90866DC /* SnapshotStore.swift */; };
 		2A2FED8FAFF5AD4C524BDAB2 /* InsightsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52B4A2C77CAA15D31B1AF23D /* InsightsCard.swift */; };
 		2E69B4C4697B1A6853D3CF22 /* SensorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BFEAC851FAA5BD97C7ACBB /* SensorService.swift */; };
@@ -116,6 +118,7 @@
 		345A9BA0118699FFA90866DC /* SnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotStore.swift; sourceTree = "<group>"; };
 		3DB47247FE3597430D2A6EB1 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		3EA509330C46E9157790C552 /* ThresholdRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThresholdRow.swift; sourceTree = "<group>"; };
+		4E375539A976B8C47F094AE2 /* HeadacheWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadacheWriterTests.swift; sourceTree = "<group>"; };
 		500EC1A709BD0C7071DE3CEA /* AttributionFooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttributionFooter.swift; sourceTree = "<group>"; };
 		52B4A2C77CAA15D31B1AF23D /* InsightsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsCard.swift; sourceTree = "<group>"; };
 		554CF912750C6A1BB74E921A /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -148,6 +151,7 @@
 		D00676A3B06B366B4AF938AE /* WeatherSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherSource.swift; sourceTree = "<group>"; };
 		D7A135B19032456D634737E2 /* PressureChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressureChart.swift; sourceTree = "<group>"; };
 		DFF656766EF3F228C1D20548 /* LogHeadacheSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogHeadacheSheet.swift; sourceTree = "<group>"; };
+		E1E0B09231EE24C8A5B76334 /* HeadacheWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadacheWriter.swift; sourceTree = "<group>"; };
 		E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsobarApp.swift; sourceTree = "<group>"; };
 		F14956AD239515C874E6EEEA /* ClockFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockFormat.swift; sourceTree = "<group>"; };
 		F37CECD07ECFB36EB128F545 /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
@@ -201,6 +205,7 @@
 		297103DF3CEB9124F0BDBDA0 /* Log */ = {
 			isa = PBXGroup;
 			children = (
+				E1E0B09231EE24C8A5B76334 /* HeadacheWriter.swift */,
 				DFF656766EF3F228C1D20548 /* LogHeadacheSheet.swift */,
 			);
 			path = Log;
@@ -209,6 +214,7 @@
 		44691B26AA10D32A02643748 /* IsobarTests */ = {
 			isa = PBXGroup;
 			children = (
+				4E375539A976B8C47F094AE2 /* HeadacheWriterTests.swift */,
 				09F126313BD975DC734C09DA /* HistoryTests.swift */,
 				0708BC3CEEE5C926D7BF3751 /* LogHeadacheIntentTests.swift */,
 				6BB75231C4AF8533081FC969 /* PressureChartDataTests.swift */,
@@ -507,6 +513,7 @@
 				3DEC5CA82F8E0F25884A616D /* ButtonStyles.swift in Sources */,
 				CB59E780F8264E387993B1C3 /* ClockFormat.swift in Sources */,
 				5E06332DEEE296C54812F0EF /* DebugLaunch.swift in Sources */,
+				1DD2132709C773311E62E0C9 /* HeadacheWriter.swift in Sources */,
 				2E95352395ABBBF996B105D7 /* HistoryCopy.swift in Sources */,
 				72238614E3EAF0ACE6D6BAC5 /* HistoryView.swift in Sources */,
 				2A2FED8FAFF5AD4C524BDAB2 /* InsightsCard.swift in Sources */,
@@ -539,6 +546,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				216B0338B218FB4624470292 /* HeadacheWriterTests.swift in Sources */,
 				95B22A9C61F8272942D85C83 /* HistoryTests.swift in Sources */,
 				0303AA524B8A4CB2CB3AB7E9 /* LogHeadacheIntentTests.swift in Sources */,
 				DFD0CF7C5BD3D1E6012CE006 /* PressureChartDataTests.swift in Sources */,

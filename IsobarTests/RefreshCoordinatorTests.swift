@@ -192,15 +192,46 @@ final class RefreshCoordinatorTests: XCTestCase {
         XCTAssertNil(store.snapshot?.personalThreshold, "free users still get no personal threshold")
     }
 
-    func testHeadacheLoggedBackfillsThenRefreshes() async throws {
+    // MARK: Logging spends no forecast calls
+
+    func testHeadacheLoggedWithSamplesAlreadyStoredMakesNoCalls() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)       // stores now - 24 h ... now + 48 h
+        let budget = store.budget.count
+        clock.now = t0.addingTimeInterval(3600)
+        await coordinator.headacheLogged(at: t0.addingTimeInterval(-3 * 3600), cell: austin)
+        XCTAssertEqual(source.bundleCalls, 1, "no forecast fetch")
+        XCTAssertEqual(source.hourlyCalls.count, 0, "no backfill: samples exist near the entry")
+        XCTAssertEqual(store.budget.count, budget)
+    }
+
+    func testHeadacheLoggedWithoutSamplesBackfillsOnceAndNeverFetchesAForecast() async throws {
         setLocation(austin, "Austin, TX")
         let coordinator = makeCoordinator()
         await coordinator.refresh(reason: .userPull)
-        let calls = source.bundleCalls
+        let budget = store.budget.count
         clock.now = t0.addingTimeInterval(3600)
-        await coordinator.headacheLogged(at: t0.addingTimeInterval(-3 * 86_400))
+        await coordinator.headacheLogged(at: t0.addingTimeInterval(-3 * 86_400), cell: austin)
         XCTAssertEqual(source.hourlyCalls.count, 1, "the day around a past headache was backfilled")
-        XCTAssertEqual(source.bundleCalls, calls + 1, "then refreshed")
+        XCTAssertEqual(source.bundleCalls, 1, "no forecast fetch")
+        XCTAssertEqual(store.budget.count, budget + 1, "exactly one call spent")
+        XCTAssertNotNil(coordinator.thresholdResult)
+    }
+
+    func testHeadacheDeletedRecomputesWithoutAnyCall() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        let budget = store.budget.count
+        let fetchedAt = try XCTUnwrap(coordinator.snapshot).fetchedAt
+        clock.now = t0.addingTimeInterval(3600)
+        await coordinator.headacheDeleted()
+        XCTAssertEqual(source.bundleCalls, 1)
+        XCTAssertEqual(source.hourlyCalls.count, 0)
+        XCTAssertEqual(store.budget.count, budget)
+        XCTAssertEqual(coordinator.state, .ready)
+        XCTAssertEqual(coordinator.snapshot?.fetchedAt, fetchedAt, "the forecast keeps its age")
     }
 
     func testProGetsModerateAlertsAndSummary() async throws {

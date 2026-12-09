@@ -22,6 +22,9 @@ struct IsobarApp: App {
         } catch {
             fatalError("Could not create model container: \(error)")
         }
+        #if DEBUG
+        if DebugLaunch.disablesAnimations { UIView.setAnimationsEnabled(false) }
+        #endif
         self.container = container
         let coordinator = RefreshCoordinator.live(modelContainer: container)
         _coordinator = State(initialValue: coordinator)
