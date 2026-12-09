@@ -105,13 +105,14 @@ struct LogHeadacheSheet: View {
                     chip(HistoryCopy.kindName(value), selected: kind == value, fill: false) {
                         kind = kind == value ? nil : value
                     }
+                    .accessibilityIdentifier("kind-\(value)")
                 }
             }
         }
     }
 
     private var noteField: some View {
-        section(String(localized: "Note (optional)")) {
+        section(String(localized: "Note (optional)"), id: "noteHeading") {
             panel {
                 TextField(String(localized: "Anything worth remembering"), text: $note, axis: .vertical)
                     .lineLimit(2...5)
@@ -158,12 +159,13 @@ struct LogHeadacheSheet: View {
 
     private var earliest: Date { opened.addingTimeInterval(-Self.maxDaysBack * 86_400) }
 
-    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    private func section(_ title: String, id: String? = nil, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Theme.secondaryInk)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(id ?? "")
             content()
         }
     }
