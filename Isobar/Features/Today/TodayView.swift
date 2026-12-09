@@ -204,7 +204,7 @@ struct TodayView: View {
     }
 
     private func chart(_ snapshot: ForecastSnapshot, now: Date) -> some View {
-        let data = PressureChartData(series: snapshot.series, windows: snapshot.windows,
+        let data = PressureChartData(series: snapshot.series, personalThreshold: snapshot.personalThreshold,
                                      headaches: headaches.map(\.date), now: now, isPro: store.isPro,
                                      unit: unit, calendar: calendar)
         let header = dynamicTypeSize.isAccessibilitySize
@@ -224,6 +224,16 @@ struct TodayView: View {
             // summary and Audio Graph carry the same content at any size.
             PressureChart(data: data, onUpgrade: { sheet = .upgrade })
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            if !store.isPro {
+                Button { sheet = .upgrade } label: {
+                    Label(String(localized: "See 48 hours with Pro"), systemImage: "lock.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 

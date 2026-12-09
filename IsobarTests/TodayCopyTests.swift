@@ -16,16 +16,26 @@ final class TodayCopyTests: XCTestCase {
 
     private func at(_ hours: Double) -> Date { t0.addingTimeInterval(hours * 3600) }
 
-    func testDetailForModerateHeadlineNamesDropAndWindow() {
-        let window = RiskWindow(id: "w", start: at(4), end: at(10), peak: .moderate, maxDrop12: 7.1)
+    func testDetailRunsFromWindowStartToTheBottomOfTheDrop() {
+        let window = RiskWindow(id: "w", start: at(4), end: at(14), peak: .moderate, maxDrop12: 7.1, lowest: at(10))
         let headline = Headline(level: .moderate, start: at(4), drop12: 7.1)
         XCTAssertEqual(TodayCopy.detail(headline: headline, windows: [window], unit: .inHg, calendar: calendar),
                        "Drop of 0.21 inHg expected · Tue 2 PM–8 PM")
     }
 
+    func testDetailFallsBackToWindowEndWithoutLowest() {
+        let window = RiskWindow(id: "w", start: at(4), end: at(10), peak: .moderate, maxDrop12: 7.1)
+        let headline = Headline(level: .moderate, start: at(4), drop12: 7.1)
+        XCTAssertEqual(TodayCopy.detail(headline: headline, windows: [window], unit: .inHg, calendar: calendar),
+                       "Drop of 0.21 inHg expected · Tue 2 PM–8 PM")
+        let flat = RiskWindow(id: "w", start: at(4), end: at(10), peak: .moderate, maxDrop12: 7.1, lowest: at(4))
+        XCTAssertEqual(TodayCopy.detail(headline: headline, windows: [flat], unit: .inHg, calendar: calendar),
+                       "Drop of 0.21 inHg expected · Tue 2 PM–8 PM", "a bottom at the start says nothing; use the end")
+    }
+
     func testDetailUsesTheWindowHoldingTheHeadlineStart() {
         let early = RiskWindow(id: "a", start: at(1), end: at(3), peak: .moderate, maxDrop12: 3.2)
-        let late = RiskWindow(id: "b", start: at(6), end: at(14), peak: .high, maxDrop12: 7)
+        let late = RiskWindow(id: "b", start: at(6), end: at(18), peak: .high, maxDrop12: 7, lowest: at(14))
         let headline = Headline(level: .high, start: at(8), drop12: 6.4)
         XCTAssertEqual(TodayCopy.detail(headline: headline, windows: [early, late], unit: .hPa, calendar: calendar),
                        "Drop of 6.4 hPa expected · Tue 4 PM–Wed 12 AM")

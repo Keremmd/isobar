@@ -63,6 +63,32 @@ final class RiskTests: XCTestCase {
         XCTAssertEqual(windows[0].maxDrop12, 4, accuracy: 1e-9)
     }
 
+    func testWindowLowestIsTheBottomOfTheDrop() {
+        let L = RiskLevel.low, M = RiskLevel.moderate
+        let hPa = [1016.0, 1014, 1010, 1010, 1011, 1012, 1013]
+        let levels = [L, M, M, M, M, L, L]
+        let series = hPa.enumerated().map { point(hour: $0.offset, $0.element) }
+        let window = try! XCTUnwrap(RiskWindows.find(series: series, levels: levels).first)
+        XCTAssertEqual(window.lowest, series[2].date, "earliest of the tied minimum hours")
+        XCTAssertEqual(window.end, series[5].date)
+    }
+
+    func testWindowDecodesWithoutLowest() throws {
+        let json = #"{"id":"w","start":0,"end":3600,"peak":2,"maxDrop12":6.5}"#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        let old = try decoder.decode(RiskWindow.self, from: Data(json.utf8))
+        XCTAssertNil(old.lowest)
+        XCTAssertEqual(old.peak, .high)
+        XCTAssertEqual(old.maxDrop12, 6.5)
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        let withLowest = RiskWindow(id: "w", start: t0, end: t0.addingTimeInterval(7200), peak: .moderate,
+                                    maxDrop12: 3, lowest: t0.addingTimeInterval(3600))
+        XCTAssertEqual(try decoder.decode(RiskWindow.self, from: try encoder.encode(withLowest)), withLowest)
+    }
+
     func testHeadlineLooksTwelveHoursAhead() {
         var series = (0..<30).map { point(hour: $0, 1013) }
         series[13].hPa = 1000 // high drop at now+13h: ignored

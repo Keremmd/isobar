@@ -46,13 +46,31 @@ public struct RiskWindow: Codable, Equatable, Sendable {
     public var end: Date
     public var peak: RiskLevel
     public var maxDrop12: Double
+    /// The hour with the lowest pressure inside the window: where the drop bottoms out.
+    /// Nil for windows stored before this field existed.
+    public var lowest: Date?
 
-    public init(id: String, start: Date, end: Date, peak: RiskLevel, maxDrop12: Double) {
+    public init(id: String, start: Date, end: Date, peak: RiskLevel, maxDrop12: Double, lowest: Date? = nil) {
         self.id = id
         self.start = start
         self.end = end
         self.peak = peak
         self.maxDrop12 = maxDrop12
+        self.lowest = lowest
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, start, end, peak, maxDrop12, lowest
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        start = try c.decode(Date.self, forKey: .start)
+        end = try c.decode(Date.self, forKey: .end)
+        peak = try c.decode(RiskLevel.self, forKey: .peak)
+        maxDrop12 = try c.decode(Double.self, forKey: .maxDrop12)
+        lowest = try c.decodeIfPresent(Date.self, forKey: .lowest)
     }
 }
 
@@ -81,12 +99,15 @@ public enum RiskWindows {
             let start = series[group.first!].date
             let end = series[group.last!].date.addingTimeInterval(3600)
             let span = group.first!...group.last!
+            // `min(by:)` keeps the first of tied minimums, so the earliest bottom hour wins.
+            let lowest = span.min { series[$0].hPa < series[$1].hPa }.map { series[$0].date }
             return RiskWindow(
                 id: windowID(for: start),
                 start: start,
                 end: end,
                 peak: group.map { levels[$0] }.max() ?? minimum,
-                maxDrop12: span.map { drop12[$0] }.max() ?? 0
+                maxDrop12: span.map { drop12[$0] }.max() ?? 0,
+                lowest: lowest
             )
         }
     }

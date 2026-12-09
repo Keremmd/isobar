@@ -13,9 +13,17 @@ final class PressureChartDataTests: XCTestCase {
     }
 
     private func data(_ series: [PressurePoint], now: Date? = nil, isPro: Bool = false,
-                      windows: [RiskWindow] = [], headaches: [Date] = []) -> PressureChartData {
-        PressureChartData(series: series, windows: windows, headaches: headaches, now: now ?? t0,
+                      threshold: Double? = nil, headaches: [Date] = []) -> PressureChartData {
+        PressureChartData(series: series, personalThreshold: threshold, headaches: headaches, now: now ?? t0,
                           isPro: isPro, unit: .hPa, calendar: calendar)
+    }
+
+    /// Flat 1016 hPa until hour 2, then −1 hPa an hour for 10 hours, then flat:
+    /// Moderate hours lead into High hours.
+    private var drop: [PressurePoint] {
+        (-24...48).map { h in
+            PressurePoint(date: at(Double(h)), hPa: 1016 - Double(min(max(h - 2, 0), 10)), segment: 0)
+        }
     }
 
     private func runs(_ d: PressureChartData) -> [[PressureChartData.Point]] {
@@ -72,13 +80,40 @@ final class PressureChartDataTests: XCTestCase {
         XCTAssertEqual(d.initialScroll, at(-24))
     }
 
-    func testFreeWindowsAreClippedToTheFreeRange() {
-        let windows = [RiskWindow(id: "a", start: at(20), end: at(30), peak: .high, maxDrop12: 7),
-                       RiskWindow(id: "b", start: at(30), end: at(36), peak: .moderate, maxDrop12: 3)]
-        let d = data(points(Array(-24...48)), windows: windows)
-        XCTAssertEqual(d.windows.count, 1)
-        XCTAssertEqual(d.windows.first?.start, at(20))
-        XCTAssertEqual(d.windows.first?.end, at(24))
+    func testBandsShadeEachHourByItsOwnLevel() {
+        let series = drop
+        let d = data(series, isPro: true)
+        let levels = RiskClassifier(personalThreshold: nil).levels(for: series)
+        let risky = Dictionary(uniqueKeysWithValues: zip(series.map(\.date), levels).filter { $0.1 >= .moderate })
+        XCTAssertTrue(risky.values.contains(.moderate) && risky.values.contains(.high), "fixture has both levels")
+
+        var covered: [Date: RiskLevel] = [:]
+        for band in d.bands {
+            XCTAssertLessThan(band.start, band.end)
+            var hour = band.start
+            while hour < band.end {
+                covered[hour] = band.level
+                hour = hour.addingTimeInterval(3600)
+            }
+        }
+        XCTAssertEqual(covered, risky, "every Moderate or High hour, tinted by its own level")
+        for (a, b) in zip(d.bands, d.bands.dropFirst()) {
+            XCTAssertTrue(a.end < b.start || a.level != b.level, "touching hours of one level merge")
+        }
+        XCTAssertEqual(d.bands.first?.level, .moderate, "the drop starts Moderate")
+    }
+
+    func testPersonalThresholdChangesTheBands() {
+        let general = data(drop, isPro: true)
+        let personal = data(drop, isPro: true, threshold: 3)
+        XCTAssertNotEqual(general.bands, personal.bands)
+    }
+
+    func testFreeBandsStopAtTheFreeRange() throws {
+        let shifted = drop.map { PressurePoint(date: $0.date.addingTimeInterval(17 * 3600), hPa: $0.hPa, segment: 0) }
+        let d = data(shifted)
+        let lastEnd = try XCTUnwrap(d.bands.map(\.end).max(), "the drop starts inside the free 24 hours")
+        XCTAssertEqual(lastEnd, at(24), "the band is cut at the end of the free range")
     }
 
     func testFlatSeriesKeepsACalmScale() {

@@ -38,6 +38,20 @@
          </BuildActionEntry>
          <BuildActionEntry
             buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A5063154F00FAC922F9F770A"
+               BuildableName = "IsobarUITests.xctest"
+               BlueprintName = "IsobarUITests"
+               ReferencedContainer = "container:Isobar.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
             buildForRunning = "YES"
             buildForProfiling = "YES"
             buildForArchiving = "YES"
@@ -76,6 +90,17 @@
                BlueprintIdentifier = "03F8ED7221BF8F3375EF1FE6"
                BuildableName = "IsobarTests.xctest"
                BlueprintName = "IsobarTests"
+               ReferencedContainer = "container:Isobar.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A5063154F00FAC922F9F770A"
+               BuildableName = "IsobarUITests.xctest"
+               BlueprintName = "IsobarUITests"
                ReferencedContainer = "container:Isobar.xcodeproj">
             </BuildableReference>
          </TestableReference>

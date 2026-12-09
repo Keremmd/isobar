@@ -22,6 +22,12 @@ final class AlertCopyTests: XCTestCase {
         XCTAssertTrue(AlertCopy.body(window: w, unit: .hPa, calendar: cal).contains("6.8 hPa"))
     }
 
+    func testAlertCopyNamesTheBottomOfTheDrop() {
+        var w = window(12, 21)
+        w.lowest = date(16)
+        XCTAssertEqual(AlertCopy.body(window: w, unit: .inHg, calendar: cal), "Pressure is dropping 0.20 inHg by 4 PM. Plan ahead.")
+    }
+
     func testTitles() {
         XCTAssertEqual(AlertCopy.title(.high), "Big pressure drop ahead")
         XCTAssertEqual(AlertCopy.title(.moderate), "Pressure drop ahead")

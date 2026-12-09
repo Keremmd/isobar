@@ -23,8 +23,19 @@ struct ThresholdRow: View {
                 row(note: Text("\(Image(systemName: "lock.fill")) Unlock your personal threshold")
                         .foregroundStyle(Theme.accent)
                         .fontWeight(.semibold)) {
+                    // A blurred stand-in drawn as shapes, not as blurred digits: blurred text
+                    // is still text, and it fails contrast for anyone who tries to read it.
                     valueText(4.4)
-                        .blur(radius: 6)
+                        .hidden()
+                        .overlay {
+                            HStack(spacing: 6) {
+                                Capsule().frame(maxWidth: .infinity)
+                                Capsule().frame(width: 30)
+                            }
+                            .frame(height: 9)
+                            .foregroundStyle(Theme.secondaryInk.opacity(0.6))
+                            .blur(radius: 3)
+                        }
                         .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())

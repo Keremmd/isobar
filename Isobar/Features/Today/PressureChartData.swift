@@ -3,7 +3,8 @@ import IsobarCore
 
 /// What the Today chart draws, in the display unit. Lines break at gaps longer than
 /// `PressureInterpolation.maxGap` and at location changes, and split at now into a past
-/// and a forecast stroke that meet on the same point.
+/// and a forecast stroke that meet on the same point. Risk bands tint each hour by its own
+/// level, so a window that starts Moderate and turns High shows both.
 struct PressureChartData {
     struct Point: Identifiable, Equatable {
         let date: Date
@@ -12,6 +13,14 @@ struct PressureChartData {
         let run: Int
         let isForecast: Bool
         var id: String { "\(run)-\(date.timeIntervalSince1970)" }
+    }
+
+    /// Touching hours of one risk level: `start` is the first hour, `end` one hour after the last.
+    struct Band: Identifiable, Equatable {
+        let start: Date
+        let end: Date
+        let level: RiskLevel
+        var id: Date { start }
     }
 
     struct Headache: Identifiable, Equatable {
@@ -27,7 +36,7 @@ struct PressureChartData {
     static let minimumSpanHPa = 10.0
 
     let points: [Point]
-    let windows: [RiskWindow]
+    let bands: [Band]
     let headaches: [Headache]
     let now: Date
     let nowValue: Double?
@@ -41,7 +50,9 @@ struct PressureChartData {
     let summary: String
     let unit: PressureUnit
 
-    init(series: [PressurePoint], windows: [RiskWindow], headaches: [Date], now: Date, isPro: Bool,
+    /// `personalThreshold` must be the one the snapshot was classified with, so the bands
+    /// match its risk windows.
+    init(series: [PressurePoint], personalThreshold: Double?, headaches: [Date], now: Date, isPro: Bool,
          unit: PressureUnit, calendar: Calendar) {
         self.now = now
         self.unit = unit
@@ -59,14 +70,7 @@ struct PressureChartData {
         points = Self.strokes(visible, now: now, nowHPa: nowHPa, unit: unit)
         isScrollable = isPro && domainEnd.timeIntervalSince(dataStart) > visibleLength
 
-        self.windows = windows.compactMap { window in
-            let start = max(window.start, dataStart), end = min(window.end, dataEnd)
-            guard start < end else { return nil }
-            var clipped = window
-            clipped.start = start
-            clipped.end = end
-            return clipped
-        }
+        bands = Self.bands(series, threshold: personalThreshold, from: dataStart, to: dataEnd)
 
         let values = points.map(\.value)
         yDomain = Self.yDomain(values.isEmpty ? [nowValue ?? unit.value(fromHPa: 1013.25)] : values, unit: unit)
@@ -89,6 +93,22 @@ struct PressureChartData {
         }
         return value.formatted(.number.precision(.fractionLength(digits)).grouping(.never)
             .locale(Locale(identifier: "en_US_POSIX")))
+    }
+
+    /// Classifies the whole series (drops need the hours before the visible range), then
+    /// merges touching Moderate/High hours of the same level inside `from…to`.
+    private static func bands(_ series: [PressurePoint], threshold: Double?, from: Date, to: Date) -> [Band] {
+        let levels = RiskClassifier(personalThreshold: threshold).levels(for: series)
+        var bands: [Band] = []
+        for (point, level) in zip(series, levels) where level >= .moderate && point.date >= from && point.date < to {
+            let end = min(point.date.addingTimeInterval(3600), to)
+            if let last = bands.last, last.level == level, last.end == point.date {
+                bands[bands.count - 1] = Band(start: last.start, end: end, level: level)
+            } else {
+                bands.append(Band(start: point.date, end: end, level: level))
+            }
+        }
+        return bands
     }
 
     private static func strokes(_ series: [PressurePoint], now: Date, nowHPa: Double?, unit: PressureUnit) -> [Point] {

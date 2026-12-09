@@ -2,8 +2,8 @@ import SwiftUI
 import Charts
 import IsobarCore
 
-/// Past and forecast pressure with risk windows as tinted bands, a brass "Now" rule and
-/// logged headaches as rings. Free users see the next 24 hours and a locked 24–48 h plate.
+/// Past and forecast pressure with per-hour risk bands, a brass "Now" rule and logged
+/// headaches as rings. Free users see the next 24 hours and a locked 24–48 h plate.
 struct PressureChart: View {
     let data: PressureChartData
     let onUpgrade: () -> Void
@@ -40,11 +40,16 @@ struct PressureChart: View {
 
     private var chart: some View {
         Chart {
-            ForEach(data.windows, id: \.id) { window in
-                RectangleMark(xStart: .value("Start", window.start), xEnd: .value("End", window.end))
-                    .foregroundStyle(Theme.color(for: window.peak).opacity(0.16))
-                    .annotation(position: .overlay, alignment: .topLeading, spacing: 0) {
-                        bandLabel(window.peak)
+            ForEach(data.bands) { band in
+                RectangleMark(xStart: .value("Start", band.start), xEnd: .value("End", band.end))
+                    .foregroundStyle(Theme.color(for: band.level).opacity(0.16))
+                    .annotation(position: .overlay, alignment: .topLeading, spacing: 0) { context in
+                        // Labelled only when the band is wide enough for its word.
+                        ViewThatFits(in: .horizontal) {
+                            bandLabel(band.level)
+                            Color.clear.frame(width: 0, height: 0)
+                        }
+                        .frame(width: context.targetSize.width, alignment: .leading)
                     }
             }
 
@@ -100,7 +105,7 @@ struct PressureChart: View {
             .foregroundStyle(Theme.color(for: level))
             .lineLimit(1)
             .fixedSize()
-            .padding(.leading, 5)
+            .padding(.horizontal, 5)
             .padding(.top, 26)
     }
 
@@ -112,7 +117,9 @@ struct PressureChart: View {
                 let hour = calendar.component(.hour, from: date)
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                     .foregroundStyle(Theme.hairline)
-                if hour == 0 || hour == 12 {
+                // A label centred within 3 hours of either end would hang off the plot.
+                let clear = data.xDomain.lowerBound.addingTimeInterval(3 * 3600)...data.xDomain.upperBound.addingTimeInterval(-3 * 3600)
+                if (hour == 0 || hour == 12) && clear.contains(date) {
                     AxisValueLabel(centered: false, anchor: .top) {
                         Text(hour == 0 ? ClockFormat.string(date, "EEE", calendar: calendar)
                                        : String(localized: "Noon"))
@@ -160,21 +167,18 @@ struct PressureChart: View {
                 let plot = geo[anchor]
                 let rect = CGRect(x: plot.minX + x0, y: plot.minY, width: max(0, x1 - x0), height: plot.height)
                 Button(action: onUpgrade) {
-                    VStack(spacing: 6) {
-                        Image(systemName: "lock.fill")
-                            .imageScale(.small)
-                        Text("See 48 hours with Pro")
-                            .multilineTextAlignment(.center)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.accent)
-                    .padding(8)
-                    .frame(width: rect.width, height: rect.height)
-                    .background(Hatching().foregroundStyle(Theme.hairline))
-                    .contentShape(Rectangle())
+                    Image(systemName: "lock.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: rect.width, height: rect.height)
+                        .background(Hatching().foregroundStyle(Theme.hairline))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // The plot can't grow with the reader's text size, so the words live in
+                // TodayView's "See 48 hours with Pro" button below the chart; this plate is
+                // only a larger tap target for it.
+                .accessibilityHidden(true)
                 .position(x: rect.midX, y: rect.midY)
                 .opacity(revealed ? 1 : 0)
             }

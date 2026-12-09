@@ -6,7 +6,8 @@ enum TodayCopy {
     /// Below this change over the chart's forecast, the chart summary calls pressure steady.
     private static let summaryChange = 1.0
 
-    /// "Drop of 0.21 inHg expected · Tue 2 PM–8 PM", or "Steady for the next 12 hours".
+    /// "Drop of 0.21 inHg expected · Tue 2 PM–8 PM": from the window's start to where the drop
+    /// bottoms out (the window's end for windows without `lowest`), or "Steady for the next 12 hours".
     static func detail(headline: Headline, windows: [RiskWindow], unit: PressureUnit, calendar: Calendar) -> String {
         guard headline.level != .low, let start = headline.start else {
             return String(localized: "Steady for the next 12 hours")
@@ -18,7 +19,8 @@ enum TodayCopy {
             let from = ClockFormat.string(start, "EEE h a", calendar: calendar)
             return String(localized: "Drop of \(drop) expected from \(from)")
         }
-        let range = timeRange(window.start, window.end, calendar: calendar)
+        let bottom = window.lowest.flatMap { $0 > window.start ? $0 : nil } ?? window.end
+        let range = timeRange(window.start, bottom, calendar: calendar)
         return String(localized: "Drop of \(drop) expected · \(range)")
     }
 

@@ -10,7 +10,7 @@ public enum AlertCopy {
 
     public static func body(window: RiskWindow, unit: PressureUnit, calendar: Calendar) -> String {
         let drop = unit.formatDelta(window.maxDrop12)
-        let end = format(window.end, "h a", calendar)
+        let end = format(window.lowest ?? window.end, "h a", calendar)
         return String(localized: "Pressure is dropping \(drop) by \(end). Plan ahead.")
     }
 

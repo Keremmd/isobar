@@ -84,6 +84,18 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.isobar.app.tests
         GENERATE_INFOPLIST_FILE: YES
+  IsobarUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - IsobarUITests
+    dependencies:
+      - target: Isobar
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.isobar.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Isobar
 schemes:
   Isobar:
     build:
@@ -91,6 +103,7 @@ schemes:
         Isobar: all
         IsobarWidgets: all
         IsobarTests: [test]
+        IsobarUITests: [test]
     run:
       config: Debug
       storeKitConfiguration: Isobar/Isobar.storekit
@@ -98,3 +111,4 @@ schemes:
       config: Debug
       targets:
         - IsobarTests
+        - IsobarUITests
