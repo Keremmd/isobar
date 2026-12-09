@@ -56,6 +56,13 @@ enum DebugLaunch {
     /// `-disableAnimations` turns UIKit and SwiftUI animations off, so UI tests see settled screens.
     static var disablesAnimations: Bool { arguments.contains("-disableAnimations") }
 
+    /// `-widgetGallery free|pro|empty-stale` shows every widget view at its real size instead of
+    /// Today, for screenshots: as a free user, as a Pro user, or without a snapshot and stale.
+    static var widgetGallery: String? {
+        guard let i = arguments.firstIndex(of: "-widgetGallery") else { return nil }
+        return i + 1 < arguments.count ? arguments[i + 1] : "pro"
+    }
+
     /// `-mockSensor` shows a fixed barometer reading where there is no sensor (the simulator).
     static var mockSensorHPa: Double? { arguments.contains("-mockSensor") ? 1008.6 : nil }
 }

@@ -33,7 +33,7 @@ struct IsobarApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TodayView()
+            root
                 .environment(coordinator)
                 .environment(store)
                 .environment(sensor)
@@ -65,6 +65,19 @@ struct IsobarApp: App {
                 break
             }
         }
+    }
+
+    @ViewBuilder
+    private var root: some View {
+        #if DEBUG
+        if let mode = DebugLaunch.widgetGallery {
+            WidgetGallery(mode: mode)
+        } else {
+            TodayView()
+        }
+        #else
+        TodayView()
+        #endif
     }
 
     private static func makeSensor() -> SensorService {

@@ -1,4 +1,5 @@
 import StoreKit
+import WidgetKit
 import Observation
 import os
 
@@ -83,6 +84,9 @@ final class Store {
         let changed = pro != isPro
         isPro = pro
         snapshots.isPro = pro
-        if changed { await onProChanged?() }
+        guard changed else { return }
+        // Widgets read `isPro` from the store; reload them even if the refresh below fails.
+        WidgetCenter.shared.reloadAllTimelines()
+        await onProChanged?()
     }
 }

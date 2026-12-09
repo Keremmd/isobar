@@ -115,6 +115,8 @@ final class RefreshCoordinator {
             }
         }
 
+        if reason != .recompute { await backfillLoggedEntries(now: now) }
+
         do {
             try await recompute(location: location, now: now, previous: previous, fetched: fetched)
         } catch {
@@ -220,13 +222,15 @@ final class RefreshCoordinator {
 
     /// One call for the day around a past headache when the 12 hours before it are not
     /// all stored. Uses the location of the nearest stored sample, else the current one.
-    /// Callers refresh afterwards.
-    func backfill(for headacheDate: Date) async {
+    /// Returns whether it spent a call. Callers refresh afterwards.
+    @discardableResult
+    func backfill(for headacheDate: Date) async -> Bool {
         let now = self.now()
         let hour = PressureHistory.hour(headacheDate.addingTimeInterval(1800))
+        var spent = false
         do {
             guard hour <= now,
-                  try !history.missingHours(from: hour.addingTimeInterval(-12 * 3600), to: hour).isEmpty else { return }
+                  try !history.missingHours(from: hour.addingTimeInterval(-12 * 3600), to: hour).isEmpty else { return false }
             let cell: LocationCell
             let segment: Int?
             if let nearest = try history.nearest(to: hour) {
@@ -236,9 +240,10 @@ final class RefreshCoordinator {
                 cell = current
                 segment = nil
             } else {
-                return
+                return false
             }
-            guard reserveCall(now: now) else { return }
+            guard reserveCall(now: now) else { return false }
+            spent = true
             let to = min(hour.addingTimeInterval(24 * 3600), now)
             let points = try await source.hourlyPressure(cell: cell, from: hour.addingTimeInterval(-24 * 3600), to: to)
             let history = self.history
@@ -246,6 +251,31 @@ final class RefreshCoordinator {
                                  segment: try segment ?? history.segment(for: cell), source: "history")
         } catch {
             Self.log.error("Headache backfill failed: \(error.localizedDescription, privacy: .public)")
+        }
+        return spent
+    }
+
+    /// Entries logged outside the app (the widget's button, the Control Center control) are
+    /// saved without a backfill. On every refresh except a recompute, backfill the newest entry
+    /// of the last 14 days that has no sample within an hour of it in its cell: at most one
+    /// call per refresh, always through the budget.
+    private func backfillLoggedEntries(now: Date) async {
+        let from = now.addingTimeInterval(-Self.backfillWindow)
+        let descriptor = FetchDescriptor<HeadacheEntry>(
+            predicate: #Predicate { $0.date >= from && $0.date <= now },
+            sortBy: [SortDescriptor(\.date, order: .reverse)])
+        let calendar = self.calendar
+        do {
+            let entries = try modelContainer.mainContext.fetch(descriptor).map { ($0.date, $0.cell) }
+            let history = self.history
+            for (date, entryCell) in entries {
+                guard store.budget.canCall(now: now, calendar: calendar) else { return }
+                guard let cell = entryCell ?? store.location?.cell,
+                      try !history.hasSample(near: date, cell: cell) else { continue }
+                if await backfill(for: date) { return }
+            }
+        } catch {
+            Self.log.error("Logged-entry backfill failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 

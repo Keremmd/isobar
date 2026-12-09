@@ -80,11 +80,6 @@ enum TodayCopy {
 
     /// The unit as VoiceOver should say it.
     static func spokenName(_ unit: PressureUnit) -> String {
-        switch unit {
-        case .inHg: String(localized: "inches")
-        case .hPa: String(localized: "hectopascals")
-        case .mb: String(localized: "millibars")
-        case .mmHg: String(localized: "millimeters of mercury")
-        }
+        unit.spokenName
     }
 }

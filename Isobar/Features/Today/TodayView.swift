@@ -173,7 +173,7 @@ struct TodayView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
             if let trend {
-                Label(trend.title, systemImage: Self.symbol(for: trend))
+                Label(trend.title, systemImage: trend.symbolName)
                     .font(.title3)
                     .foregroundStyle(Theme.secondaryInk)
             }
@@ -186,14 +186,6 @@ struct TodayView: View {
         let reading = String(localized: "Pressure \(value) \(TodayCopy.spokenName(unit))")
         guard let trend else { return reading }
         return "\(reading), \(trend.title)"
-    }
-
-    private static func symbol(for trend: PressureTrend) -> String {
-        switch trend {
-        case .rising: "arrow.up.right"
-        case .steady: "arrow.right"
-        case .falling: "arrow.down.right"
-        }
     }
 
     private func risk(_ snapshot: ForecastSnapshot) -> some View {

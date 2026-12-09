@@ -234,6 +234,86 @@ final class RefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.snapshot?.fetchedAt, fetchedAt, "the forecast keeps its age")
     }
 
+    // MARK: Entries logged outside the app (widget, control)
+
+    private func insertHeadache(_ date: Date, cell: LocationCell? = nil) throws {
+        container.mainContext.insert(HeadacheEntry(date: date, severity: 2, cell: cell ?? austin))
+        try container.mainContext.save()
+    }
+
+    func testForegroundBackfillsAnEntryLoggedOutsideTheApp() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)       // stores now - 24 h ... now + 48 h
+        let entry = t0.addingTimeInterval(-3 * 86_400)
+        try insertHeadache(entry)
+        let budget = store.budget.count
+
+        clock.now = t0.addingTimeInterval(1800)
+        await coordinator.refresh(reason: .foreground)
+        XCTAssertEqual(source.bundleCalls, 1, "the forecast is fresh, no bundle fetch")
+        XCTAssertEqual(source.hourlyCalls.count, 1, "the day around the entry was backfilled")
+        XCTAssertEqual(store.budget.count, budget + 1, "through the call budget")
+        XCTAssertTrue(try allSamples().contains { abs($0.date.timeIntervalSince(entry)) < 3600 })
+
+        clock.now = t0.addingTimeInterval(2400)
+        await coordinator.refresh(reason: .foreground)
+        XCTAssertEqual(source.hourlyCalls.count, 1, "already sampled, nothing more to fetch")
+    }
+
+    func testAtMostOneBackfillPerRefresh() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        try insertHeadache(t0.addingTimeInterval(-3 * 86_400))
+        try insertHeadache(t0.addingTimeInterval(-9 * 86_400))
+
+        clock.now = t0.addingTimeInterval(1800)
+        await coordinator.refresh(reason: .foreground)
+        XCTAssertEqual(source.hourlyCalls.count, 1)
+        clock.now = t0.addingTimeInterval(2 * 3600)
+        await coordinator.refresh(reason: .background)
+        XCTAssertEqual(source.bundleCalls, 2, "a background refresh fetches")
+        XCTAssertEqual(source.hourlyCalls.count, 2, "the second entry on the next refresh")
+        clock.now = t0.addingTimeInterval(2.5 * 3600)
+        await coordinator.refresh(reason: .foreground)
+        XCTAssertEqual(source.hourlyCalls.count, 2, "both entries are sampled now")
+    }
+
+    func testBackfillOfLoggedEntriesSkipsSampledOldAndRecomputeRefreshes() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        try insertHeadache(t0.addingTimeInterval(-3 * 3600))          // inside the fetched day
+        try insertHeadache(t0.addingTimeInterval(-15 * 86_400))       // older than 14 days
+        try insertHeadache(t0.addingTimeInterval(-4 * 86_400))        // unsampled
+
+        clock.now = t0.addingTimeInterval(1800)
+        await coordinator.refresh(reason: .recompute)
+        XCTAssertEqual(source.hourlyCalls.count, 0, "a recompute never spends a call")
+
+        await coordinator.refresh(reason: .foreground)
+        XCTAssertEqual(source.hourlyCalls.count, 1)
+        let call = try XCTUnwrap(source.hourlyCalls.first)
+        let entry = t0.addingTimeInterval(-4 * 86_400)
+        XCTAssertTrue(call.from < entry && entry < call.to, "fetched the day around the unsampled entry")
+    }
+
+    func testBackfillOfLoggedEntriesRespectsTheBudget() async throws {
+        setLocation(austin, "Austin, TX")
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+        try insertHeadache(t0.addingTimeInterval(-3 * 86_400))
+        store.update { fields in
+            while fields.budget.canCall(now: self.t0, calendar: self.calendar) {
+                fields.budget.record(now: self.t0, calendar: self.calendar)
+            }
+        }
+        clock.now = t0.addingTimeInterval(1800)
+        await coordinator.refresh(reason: .foreground)
+        XCTAssertEqual(source.hourlyCalls.count, 0)
+    }
+
     func testProGetsModerateAlertsAndSummary() async throws {
         setLocation(austin, "Austin, TX")
         useDrop(4)

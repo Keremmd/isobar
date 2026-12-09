@@ -13,6 +13,7 @@
 		13B4F5F6CD5498757B669C96 /* LogHeadacheSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFF656766EF3F228C1D20548 /* LogHeadacheSheet.swift */; };
 		17C2820F898D6C86B9AD3564 /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97576F72DF1E4AEA6F00499A /* NotificationScheduler.swift */; };
 		1DD2132709C773311E62E0C9 /* HeadacheWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E0B09231EE24C8A5B76334 /* HeadacheWriter.swift */; };
+		1E714D11FA5EC385E60A12BF /* WidgetCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E448C8CF7D20BE7199293E /* WidgetCopy.swift */; };
 		1F2D5B5D94F642DA10CDE840 /* PressureChartData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA0A64D718FF097DBF6D670 /* PressureChartData.swift */; };
 		216B0338B218FB4624470292 /* HeadacheWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E375539A976B8C47F094AE2 /* HeadacheWriterTests.swift */; };
 		2566AFAB1C41DC336DBC5B5D /* SnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345A9BA0118699FFA90866DC /* SnapshotStore.swift */; };
@@ -20,18 +21,25 @@
 		2E69B4C4697B1A6853D3CF22 /* SensorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BFEAC851FAA5BD97C7ACBB /* SensorService.swift */; };
 		2E95352395ABBBF996B105D7 /* HistoryCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAA139475E8F37ECA15FFB83 /* HistoryCopy.swift */; };
 		31B55B3BB56D34AC04532C7F /* AttributionFooter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 500EC1A709BD0C7071DE3CEA /* AttributionFooter.swift */; };
+		3B1ED3E79DFC9CA4070A4C17 /* SmallPressureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF04BD9C37549225A46D8C7B /* SmallPressureView.swift */; };
+		3D616E14F3AB7BEB839B7590 /* LogHeadacheControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA6AFC1D42D38A44755B5C6C /* LogHeadacheControl.swift */; };
 		3DEC5CA82F8E0F25884A616D /* ButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3A84A3B522636628A6CEE6 /* ButtonStyles.swift */; };
+		3E36B894542F97EE8426496A /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB49DDE5AC4FDEDF5B0C387 /* WidgetParts.swift */; };
 		47300020B28718E8CD894A7D /* IsobarCore in Frameworks */ = {isa = PBXBuildFile; productRef = 774A7AFB3B296A9248632811 /* IsobarCore */; };
 		4D13655F6C60CED9B2D6E9DA /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB47247FE3597430D2A6EB1 /* Store.swift */; };
 		5084DDDF4546963668979083 /* IsobarWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E6B2A95302850C79D3410AE /* IsobarWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		510AA133317754E2B4F09846 /* RiskBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61E474DF1A06CFF4DE913C0F /* RiskBadge.swift */; };
 		54E44688E00D52F0BE365C09 /* RefreshCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B4789254FCC3B1620D317AE /* RefreshCoordinatorTests.swift */; };
 		573E3717DEF95046F751AD05 /* PressureHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6665A046B921BC6D5522B7F0 /* PressureHistory.swift */; };
+		5B33F796A07D3F3504BDD754 /* WidgetTimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB83811A801F7274D2BDF9B2 /* WidgetTimelineTests.swift */; };
 		5E06332DEEE296C54812F0EF /* DebugLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5667CA301546755794F6E908 /* DebugLaunch.swift */; };
+		605175A7577461F4D9EC1467 /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFB49DDE5AC4FDEDF5B0C387 /* WidgetParts.swift */; };
 		64002BFDC7A9AB310E106986 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB50628CF7A591D26F6D1823 /* TodayView.swift */; };
+		680435421513EC998AAB215E /* PressureWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C737D785A05DD04BE827A61D /* PressureWidgets.swift */; };
 		6F27856E4CBC14E044B20221 /* SensorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECE05E930030BCBF56FA007 /* SensorCard.swift */; };
 		70EB0C0A6E0730C7898A9F4C /* IsobarWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BE1FF0E559F684AA55DC6FB /* IsobarWidgetsBundle.swift */; };
 		72238614E3EAF0ACE6D6BAC5 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB18750A99C137921890EBEE /* HistoryView.swift */; };
+		773638E2819D5798727BE18C /* MediumPressureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E588A8075D04633A2D3A394 /* MediumPressureView.swift */; };
 		81699FDFF12699D5593B7622 /* RiskBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61E474DF1A06CFF4DE913C0F /* RiskBadge.swift */; };
 		869C1F9B85857ACEA1F112C9 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 554CF912750C6A1BB74E921A /* Models.swift */; };
 		8964821F1BB9746F440DFC01 /* NeedsLocationCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA9A68EF12078C7EEA377BF /* NeedsLocationCard.swift */; };
@@ -41,22 +49,34 @@
 		95B22A9C61F8272942D85C83 /* HistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09F126313BD975DC734C09DA /* HistoryTests.swift */; };
 		9CA43907BA01B9F7AA74D0DB /* StoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20B280C69070F762F26BE126 /* StoreTests.swift */; };
 		9F7182AEB2B862C53060450F /* Isobar.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 16CD02D5F38AC431012BCF19 /* Isobar.storekit */; };
+		A116D3FECD2AEDF586291C09 /* LockScreenViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4932E48803C3B3F4685A1470 /* LockScreenViews.swift */; };
 		A9CC6C421350FB819C0C7D05 /* ClockFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14956AD239515C874E6EEEA /* ClockFormat.swift */; };
 		B42B8074AF469272E7B6B0C8 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A959884F9823589708102FC /* Theme.swift */; };
+		B4831479ADEB55A242F84B99 /* ReadingText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C52D17DB318280D48C3857AA /* ReadingText.swift */; };
 		B6A3416C73ECD49DBCAF2592 /* ThresholdRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EA509330C46E9157790C552 /* ThresholdRow.swift */; };
 		BD99A7FE234D8E519FB7C285 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A959884F9823589708102FC /* Theme.swift */; };
 		BFAB218C4929AD92BEA10C14 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37CECD07ECFB36EB128F545 /* LocationService.swift */; };
+		C13161C7E57DF1D791822170 /* WidgetPreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B04C9AB4C13569DEDB0031A /* WidgetPreviewData.swift */; };
+		CAAE7966741E19FB77520C9F /* WidgetPreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B04C9AB4C13569DEDB0031A /* WidgetPreviewData.swift */; };
 		CB59E780F8264E387993B1C3 /* ClockFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14956AD239515C874E6EEEA /* ClockFormat.swift */; };
+		CF92CDED5FAE9CF5E5B4A780 /* MediumPressureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E588A8075D04633A2D3A394 /* MediumPressureView.swift */; };
 		CFDFE1ACDD93B01DEECFC047 /* WeatherSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00676A3B06B366B4AF938AE /* WeatherSource.swift */; };
+		D33B2DDF8E95099697BF586B /* SmallPressureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF04BD9C37549225A46D8C7B /* SmallPressureView.swift */; };
+		D5067EA6C790436576976F6F /* LockScreenViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4932E48803C3B3F4685A1470 /* LockScreenViews.swift */; };
+		D6DD903269ED9C8CF05A33FB /* ReadingText.swift in Sources */ = {isa = PBXBuildFile; fileRef = C52D17DB318280D48C3857AA /* ReadingText.swift */; };
 		D8E900961EFDB59BAC05EECD /* IsobarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */; };
+		DA991CBB9DCE909EC4BD9055 /* WidgetGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60212365FC342368A682252 /* WidgetGallery.swift */; };
 		DAC89C7BFBF1384A3347216A /* Isobar.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 16CD02D5F38AC431012BCF19 /* Isobar.storekit */; };
 		DF5378B1CB327DE95043985D /* SheetAuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6932BF90CB1A4305952A7916 /* SheetAuditTests.swift */; };
 		DFD0CF7C5BD3D1E6012CE006 /* PressureChartDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BB75231C4AF8533081FC969 /* PressureChartDataTests.swift */; };
 		E4D098466257F87AAEA5BAEC /* TodayCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE1576697DD1D1CCB8A5EC9 /* TodayCopyTests.swift */; };
+		E7B507D05A64A316C854FA37 /* WidgetTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = E037D0BC7EF791D4BF3C3D18 /* WidgetTimeline.swift */; };
+		E805548B6310709C25200565 /* WidgetTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = E037D0BC7EF791D4BF3C3D18 /* WidgetTimeline.swift */; };
 		E9A2184FE0A920B26C00AA7B /* AccessibilityAuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08C82435E3F3FB87F011B348 /* AccessibilityAuditTests.swift */; };
 		EDAEC8A49191F86A5E236598 /* RefreshCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C68F82CB1FCC0D3F3E718EED /* RefreshCoordinator.swift */; };
 		EF541AFCD762F8EBA90CE698 /* PressureChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A135B19032456D634737E2 /* PressureChart.swift */; };
 		F00A601C6F49EA4609C53DF5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C430CEE49DEF5D3713922B5D /* Assets.xcassets */; };
+		F0144D580A80761B9BBB2B66 /* WidgetCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E448C8CF7D20BE7199293E /* WidgetCopy.swift */; };
 		F7338D787D2F392BC73876CE /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AC1359994E66FA3595C2D5 /* AppGroup.swift */; };
 		F88D62DD49FC2C5605B1B4BB /* TodayCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17AF041850A15B60540C38AC /* TodayCopy.swift */; };
 		FCF35F81AA9A0859BD32C9C6 /* PressureChartDescriptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108F282FEF2D1F994776FCDC /* PressureChartDescriptor.swift */; };
@@ -113,11 +133,14 @@
 		17AF041850A15B60540C38AC /* TodayCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayCopy.swift; sourceTree = "<group>"; };
 		20B280C69070F762F26BE126 /* StoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTests.swift; sourceTree = "<group>"; };
 		2A959884F9823589708102FC /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		2B04C9AB4C13569DEDB0031A /* WidgetPreviewData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetPreviewData.swift; sourceTree = "<group>"; };
 		2BE1FF0E559F684AA55DC6FB /* IsobarWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsobarWidgetsBundle.swift; sourceTree = "<group>"; };
 		2E27E392C61D83DCC6496189 /* Isobar.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Isobar.entitlements; sourceTree = "<group>"; };
+		33E448C8CF7D20BE7199293E /* WidgetCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCopy.swift; sourceTree = "<group>"; };
 		345A9BA0118699FFA90866DC /* SnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotStore.swift; sourceTree = "<group>"; };
 		3DB47247FE3597430D2A6EB1 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		3EA509330C46E9157790C552 /* ThresholdRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThresholdRow.swift; sourceTree = "<group>"; };
+		4932E48803C3B3F4685A1470 /* LockScreenViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenViews.swift; sourceTree = "<group>"; };
 		4E375539A976B8C47F094AE2 /* HeadacheWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadacheWriterTests.swift; sourceTree = "<group>"; };
 		500EC1A709BD0C7071DE3CEA /* AttributionFooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttributionFooter.swift; sourceTree = "<group>"; };
 		52B4A2C77CAA15D31B1AF23D /* InsightsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsCard.swift; sourceTree = "<group>"; };
@@ -131,6 +154,7 @@
 		6BB75231C4AF8533081FC969 /* PressureChartDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressureChartDataTests.swift; sourceTree = "<group>"; };
 		6FA0A64D718FF097DBF6D670 /* PressureChartData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressureChartData.swift; sourceTree = "<group>"; };
 		7E2C65675BD3495957D6016E /* IsobarCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IsobarCore; path = Packages/IsobarCore; sourceTree = SOURCE_ROOT; };
+		7E588A8075D04633A2D3A394 /* MediumPressureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediumPressureView.swift; sourceTree = "<group>"; };
 		7E6B2A95302850C79D3410AE /* IsobarWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IsobarWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		82F5CFDB5A2F9166547F4AF1 /* Isobar.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Isobar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8B058A65663A38A3F091DD78 /* SnapshotStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotStoreTests.swift; sourceTree = "<group>"; };
@@ -139,18 +163,26 @@
 		9EF0EE532B4AA975F4970E23 /* IsobarWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IsobarWidgets.entitlements; sourceTree = "<group>"; };
 		9F9946FAD5C53BFF2D832456 /* LogHeadacheIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogHeadacheIntent.swift; sourceTree = "<group>"; };
 		A3BFEAC851FAA5BD97C7ACBB /* SensorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorService.swift; sourceTree = "<group>"; };
+		A60212365FC342368A682252 /* WidgetGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetGallery.swift; sourceTree = "<group>"; };
 		AB18750A99C137921890EBEE /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		ADE1576697DD1D1CCB8A5EC9 /* TodayCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayCopyTests.swift; sourceTree = "<group>"; };
 		BB50628CF7A591D26F6D1823 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		BECE05E930030BCBF56FA007 /* SensorCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SensorCard.swift; sourceTree = "<group>"; };
+		BF04BD9C37549225A46D8C7B /* SmallPressureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmallPressureView.swift; sourceTree = "<group>"; };
+		BFB49DDE5AC4FDEDF5B0C387 /* WidgetParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetParts.swift; sourceTree = "<group>"; };
 		C306961C7499948A47671367 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C430CEE49DEF5D3713922B5D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C43AE90A70C896ABBBA3413F /* IsobarUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IsobarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C52D17DB318280D48C3857AA /* ReadingText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingText.swift; sourceTree = "<group>"; };
 		C68F82CB1FCC0D3F3E718EED /* RefreshCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefreshCoordinator.swift; sourceTree = "<group>"; };
+		C737D785A05DD04BE827A61D /* PressureWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressureWidgets.swift; sourceTree = "<group>"; };
+		CA6AFC1D42D38A44755B5C6C /* LogHeadacheControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogHeadacheControl.swift; sourceTree = "<group>"; };
 		CAA139475E8F37ECA15FFB83 /* HistoryCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryCopy.swift; sourceTree = "<group>"; };
 		D00676A3B06B366B4AF938AE /* WeatherSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherSource.swift; sourceTree = "<group>"; };
 		D7A135B19032456D634737E2 /* PressureChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PressureChart.swift; sourceTree = "<group>"; };
+		DB83811A801F7274D2BDF9B2 /* WidgetTimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetTimelineTests.swift; sourceTree = "<group>"; };
 		DFF656766EF3F228C1D20548 /* LogHeadacheSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogHeadacheSheet.swift; sourceTree = "<group>"; };
+		E037D0BC7EF791D4BF3C3D18 /* WidgetTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetTimeline.swift; sourceTree = "<group>"; };
 		E1E0B09231EE24C8A5B76334 /* HeadacheWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadacheWriter.swift; sourceTree = "<group>"; };
 		E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IsobarApp.swift; sourceTree = "<group>"; };
 		F14956AD239515C874E6EEEA /* ClockFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockFormat.swift; sourceTree = "<group>"; };
@@ -222,8 +254,22 @@
 				8B058A65663A38A3F091DD78 /* SnapshotStoreTests.swift */,
 				20B280C69070F762F26BE126 /* StoreTests.swift */,
 				ADE1576697DD1D1CCB8A5EC9 /* TodayCopyTests.swift */,
+				DB83811A801F7274D2BDF9B2 /* WidgetTimelineTests.swift */,
 			);
 			path = IsobarTests;
+			sourceTree = "<group>";
+		};
+		545498DDD319CC615B343CD0 /* WidgetViews */ = {
+			isa = PBXGroup;
+			children = (
+				4932E48803C3B3F4685A1470 /* LockScreenViews.swift */,
+				7E588A8075D04633A2D3A394 /* MediumPressureView.swift */,
+				BF04BD9C37549225A46D8C7B /* SmallPressureView.swift */,
+				33E448C8CF7D20BE7199293E /* WidgetCopy.swift */,
+				BFB49DDE5AC4FDEDF5B0C387 /* WidgetParts.swift */,
+				2B04C9AB4C13569DEDB0031A /* WidgetPreviewData.swift */,
+			);
+			path = WidgetViews;
 			sourceTree = "<group>";
 		};
 		5F98B3E277B4EFA639CA5BE2 /* IsobarWidgets */ = {
@@ -232,6 +278,8 @@
 				C306961C7499948A47671367 /* Info.plist */,
 				9EF0EE532B4AA975F4970E23 /* IsobarWidgets.entitlements */,
 				2BE1FF0E559F684AA55DC6FB /* IsobarWidgetsBundle.swift */,
+				CA6AFC1D42D38A44755B5C6C /* LogHeadacheControl.swift */,
+				C737D785A05DD04BE827A61D /* PressureWidgets.swift */,
 			);
 			path = IsobarWidgets;
 			sourceTree = "<group>";
@@ -295,6 +343,7 @@
 				2E27E392C61D83DCC6496189 /* Isobar.entitlements */,
 				16CD02D5F38AC431012BCF19 /* Isobar.storekit */,
 				E6EA3DB9323C48C0BE9047E4 /* IsobarApp.swift */,
+				A60212365FC342368A682252 /* WidgetGallery.swift */,
 				C271CBABE6EDFE7DD5B3B7A2 /* DesignSystem */,
 				71800B21E6BFC9FD22ACCDCC /* Features */,
 				7D07329415BEC8AEFE08A90E /* Resources */,
@@ -323,9 +372,12 @@
 				F14956AD239515C874E6EEEA /* ClockFormat.swift */,
 				9F9946FAD5C53BFF2D832456 /* LogHeadacheIntent.swift */,
 				554CF912750C6A1BB74E921A /* Models.swift */,
+				C52D17DB318280D48C3857AA /* ReadingText.swift */,
 				61E474DF1A06CFF4DE913C0F /* RiskBadge.swift */,
 				345A9BA0118699FFA90866DC /* SnapshotStore.swift */,
 				2A959884F9823589708102FC /* Theme.swift */,
+				E037D0BC7EF791D4BF3C3D18 /* WidgetTimeline.swift */,
+				545498DDD319CC615B343CD0 /* WidgetViews */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -519,8 +571,10 @@
 				2A2FED8FAFF5AD4C524BDAB2 /* InsightsCard.swift in Sources */,
 				D8E900961EFDB59BAC05EECD /* IsobarApp.swift in Sources */,
 				BFAB218C4929AD92BEA10C14 /* LocationService.swift in Sources */,
+				A116D3FECD2AEDF586291C09 /* LockScreenViews.swift in Sources */,
 				1348A551D2931C94D0F30B30 /* LogHeadacheIntent.swift in Sources */,
 				13B4F5F6CD5498757B669C96 /* LogHeadacheSheet.swift in Sources */,
+				773638E2819D5798727BE18C /* MediumPressureView.swift in Sources */,
 				869C1F9B85857ACEA1F112C9 /* Models.swift in Sources */,
 				8964821F1BB9746F440DFC01 /* NeedsLocationCard.swift in Sources */,
 				17C2820F898D6C86B9AD3564 /* NotificationScheduler.swift in Sources */,
@@ -528,10 +582,12 @@
 				1F2D5B5D94F642DA10CDE840 /* PressureChartData.swift in Sources */,
 				FCF35F81AA9A0859BD32C9C6 /* PressureChartDescriptor.swift in Sources */,
 				573E3717DEF95046F751AD05 /* PressureHistory.swift in Sources */,
+				D6DD903269ED9C8CF05A33FB /* ReadingText.swift in Sources */,
 				EDAEC8A49191F86A5E236598 /* RefreshCoordinator.swift in Sources */,
 				510AA133317754E2B4F09846 /* RiskBadge.swift in Sources */,
 				6F27856E4CBC14E044B20221 /* SensorCard.swift in Sources */,
 				2E69B4C4697B1A6853D3CF22 /* SensorService.swift in Sources */,
+				D33B2DDF8E95099697BF586B /* SmallPressureView.swift in Sources */,
 				2566AFAB1C41DC336DBC5B5D /* SnapshotStore.swift in Sources */,
 				4D13655F6C60CED9B2D6E9DA /* Store.swift in Sources */,
 				BD99A7FE234D8E519FB7C285 /* Theme.swift in Sources */,
@@ -539,6 +595,11 @@
 				F88D62DD49FC2C5605B1B4BB /* TodayCopy.swift in Sources */,
 				64002BFDC7A9AB310E106986 /* TodayView.swift in Sources */,
 				CFDFE1ACDD93B01DEECFC047 /* WeatherSource.swift in Sources */,
+				F0144D580A80761B9BBB2B66 /* WidgetCopy.swift in Sources */,
+				DA991CBB9DCE909EC4BD9055 /* WidgetGallery.swift in Sources */,
+				605175A7577461F4D9EC1467 /* WidgetParts.swift in Sources */,
+				C13161C7E57DF1D791822170 /* WidgetPreviewData.swift in Sources */,
+				E7B507D05A64A316C854FA37 /* WidgetTimeline.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -554,6 +615,7 @@
 				FD9F4D7350D5D6EE5AE0C5D0 /* SnapshotStoreTests.swift in Sources */,
 				9CA43907BA01B9F7AA74D0DB /* StoreTests.swift in Sources */,
 				E4D098466257F87AAEA5BAEC /* TodayCopyTests.swift in Sources */,
+				5B33F796A07D3F3504BDD754 /* WidgetTimelineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -564,11 +626,21 @@
 				9364173D2C35C8993A1E410E /* AppGroup.swift in Sources */,
 				A9CC6C421350FB819C0C7D05 /* ClockFormat.swift in Sources */,
 				70EB0C0A6E0730C7898A9F4C /* IsobarWidgetsBundle.swift in Sources */,
+				D5067EA6C790436576976F6F /* LockScreenViews.swift in Sources */,
+				3D616E14F3AB7BEB839B7590 /* LogHeadacheControl.swift in Sources */,
 				0F46BCBED775CEA1DE508CEC /* LogHeadacheIntent.swift in Sources */,
+				CF92CDED5FAE9CF5E5B4A780 /* MediumPressureView.swift in Sources */,
 				8E80299A713F8AC51D6FBD0E /* Models.swift in Sources */,
+				680435421513EC998AAB215E /* PressureWidgets.swift in Sources */,
+				B4831479ADEB55A242F84B99 /* ReadingText.swift in Sources */,
 				81699FDFF12699D5593B7622 /* RiskBadge.swift in Sources */,
+				3B1ED3E79DFC9CA4070A4C17 /* SmallPressureView.swift in Sources */,
 				FD3048FCA22EA33D6342AF01 /* SnapshotStore.swift in Sources */,
 				B42B8074AF469272E7B6B0C8 /* Theme.swift in Sources */,
+				1E714D11FA5EC385E60A12BF /* WidgetCopy.swift in Sources */,
+				3E36B894542F97EE8426496A /* WidgetParts.swift in Sources */,
+				CAAE7966741E19FB77520C9F /* WidgetPreviewData.swift in Sources */,
+				E805548B6310709C25200565 /* WidgetTimeline.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
