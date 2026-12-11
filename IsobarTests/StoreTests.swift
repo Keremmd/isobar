@@ -39,10 +39,6 @@ final class StoreTests: XCTestCase {
         try await StoreKitTestSupport.purchase(product, with: store)
     }
 
-    private func refreshEntitlements(_ store: Store) async throws {
-        try await StoreKitTestSupport.withTimeout(.seconds(5), "Store.updateEntitlements()") { await store.updateEntitlements() }
-    }
-
     func testProductsLoadFromConfig() async throws {
         let store = Store(snapshots: snapshots)
         try await load(store)
@@ -130,11 +126,8 @@ final class StoreTests: XCTestCase {
         // A cancelled (non-renewing) subscription that then expires.
         for t in try attached.allTransactions() { try attached.disableAutoRenewForTransaction(identifier: t.identifier) }
         try attached.expireSubscription(productIdentifier: "com.isobar.app.pro.yearly")
-        for _ in 0..<20 {
-            try await refreshEntitlements(store)
-            if !store.isPro { break }
-            try await Task.sleep(for: .milliseconds(200))
-        }
+        let wait = try await StoreKitTestSupport.waitForPro(false, in: store)
+        XCTAssertTrue(wait.reached, "Pro still active 10 s later; entitlements: \(wait.entitlements)")
         XCTAssertFalse(store.isPro)
         XCTAssertFalse(snapshots.isPro)
     }
@@ -146,11 +139,8 @@ final class StoreTests: XCTestCase {
         _ = try await purchase(yearly, with: store)
         XCTAssertTrue(store.isPro)
         for t in try attached.allTransactions() { try attached.refundTransaction(identifier: t.identifier) }
-        for _ in 0..<20 {
-            try await refreshEntitlements(store)
-            if !store.isPro { break }
-            try await Task.sleep(for: .milliseconds(200))
-        }
+        let wait = try await StoreKitTestSupport.waitForPro(false, in: store)
+        XCTAssertTrue(wait.reached, "Pro still active 10 s later; entitlements: \(wait.entitlements)")
         XCTAssertFalse(store.isPro)
         XCTAssertFalse(snapshots.isPro)
     }

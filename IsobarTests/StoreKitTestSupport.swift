@@ -106,6 +106,35 @@ enum StoreKitTestSupport {
         }
     }
 
+    /// Re-reads the entitlements every `step` until `store.isPro` is `expected`, for at most
+    /// `limit`. StoreKit applies an expiry or a refund in the test session asynchronously, so a
+    /// fixed number of tries is not enough. Returns whether it got there, plus what the current
+    /// entitlements were at the end, to show in a failure message.
+    @MainActor
+    static func waitForPro(_ expected: Bool, in store: Store, limit: Duration = .seconds(10),
+                           step: Duration = .milliseconds(100)) async throws -> (reached: Bool, entitlements: String) {
+        let clock = ContinuousClock()
+        let deadline = clock.now + limit
+        while true {
+            try await withTimeout(.seconds(5), "Store.updateEntitlements()") { await store.updateEntitlements() }
+            if store.isPro == expected { return (true, "") }
+            guard clock.now < deadline else { break }
+            try await Task.sleep(for: step)
+        }
+        let entitlements = try await withTimeout(.seconds(5), "Transaction.currentEntitlements") {
+            var lines: [String] = []
+            for await result in Transaction.currentEntitlements {
+                let t = result.unsafePayloadValue
+                var verified = false
+                if case .verified = result { verified = true }
+                lines.append("\(t.productID) expires \(String(describing: t.expirationDate)) "
+                             + "revoked \(String(describing: t.revocationDate)) verified \(verified)")
+            }
+            return lines.joined(separator: "; ")
+        }
+        return (false, entitlements)
+    }
+
     /// Lets exactly one caller through.
     private final class Gate: @unchecked Sendable {
         private let lock = NSLock()
