@@ -116,7 +116,12 @@ struct LogHeadacheSheet: View {
     private var noteField: some View {
         section(String(localized: "Note (optional)"), id: "noteHeading") {
             panel {
-                TextField(String(localized: "Anything worth remembering"), text: $note, axis: .vertical)
+                // The system placeholder grey is about 2.5:1 on the panel; secondary ink reads.
+                TextField(text: $note,
+                          prompt: Text(String(localized: "Anything worth remembering")).foregroundStyle(Theme.secondaryInk),
+                          axis: .vertical) {
+                    Text(String(localized: "Note"))
+                }
                     .lineLimit(2...5)
                     .focused($noteFocused)
                     .foregroundStyle(Theme.ink)

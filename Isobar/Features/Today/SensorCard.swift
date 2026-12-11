@@ -6,6 +6,7 @@ struct SensorCard: View {
     let unit: PressureUnit
     @Environment(SensorService.self) private var sensor
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if sensor.isAvailable {
@@ -26,7 +27,7 @@ struct SensorCard: View {
                     if let hPa = sensor.hPa {
                         Text(unit.format(hPa))
                             .contentTransition(.numericText(value: hPa))
-                            .animation(.smooth, value: hPa)
+                            .animation(reduceMotion ? nil : .smooth, value: hPa)
                     } else {
                         Text("Reading…")
                             .foregroundStyle(Theme.secondaryInk)
@@ -35,9 +36,17 @@ struct SensorCard: View {
                 .font(.body.monospacedDigit().weight(.medium))
                 .foregroundStyle(Theme.ink)
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenLabel)
             .onAppear { sensor.start() }
             .onDisappear { sensor.stop() }
         }
+    }
+
+    /// "iPhone barometer, live, at your altitude, 29.78 inches": the unit spoken, not "inHg"
+    /// read letter by letter.
+    private var spokenLabel: String {
+        let reading = sensor.hPa.map { "\(unit.formatValue($0)) \(unit.spokenName)" } ?? String(localized: "Reading…")
+        return String(localized: "iPhone barometer, live, at your altitude, \(reading)")
     }
 }

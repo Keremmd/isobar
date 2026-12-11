@@ -375,7 +375,19 @@ final class RefreshCoordinatorTests: XCTestCase {
         XCTAssertTrue(notifier.calls.current.isEmpty)
         XCTAssertEqual(store.snapshot, previous)
         XCTAssertEqual(store.scheduledAlerts, ["isobar.window.2027-01-05T21:00:00Z": fire])
-        guard case .failed = coordinator.state else { return XCTFail("expected .failed, got \(coordinator.state)") }
+        XCTAssertEqual(coordinator.state, .failed("Couldn't update the forecast. Showing the last one."))
+    }
+
+    /// With nothing to fall back on, the message doesn't promise a last forecast.
+    func testFirstFetchFailureDoesNotPromiseALastForecast() async {
+        setLocation(austin, "Austin, TX")
+        source.set { $0.error = URLError(.notConnectedToInternet) }
+
+        let coordinator = makeCoordinator()
+        await coordinator.refresh(reason: .userPull)
+
+        XCTAssertNil(store.snapshot)
+        XCTAssertEqual(coordinator.state, .failed("Couldn't get the forecast. Check your connection and try again."))
     }
 
     // MARK: Budget and staleness

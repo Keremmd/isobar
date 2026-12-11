@@ -54,8 +54,13 @@ final class RefreshCoordinator {
     /// The app's coordinator: WeatherKit (or the mock, see `WeatherSources`), the App Group
     /// store and local notifications.
     static func live(modelContainer: ModelContainer) -> RefreshCoordinator {
-        RefreshCoordinator(source: WeatherSources.makeDefault(), store: .shared,
-                           modelContainer: modelContainer, notifier: UNNotificationScheduler())
+        #if DEBUG
+        let now: () -> Date = { DebugLaunch.now ?? Date() }
+        #else
+        let now: () -> Date = Date.init
+        #endif
+        return RefreshCoordinator(source: WeatherSources.makeDefault(), store: .shared,
+                                  modelContainer: modelContainer, notifier: UNNotificationScheduler(), now: now)
     }
 
     private var history: PressureHistory { PressureHistory(context: modelContainer.mainContext) }
@@ -115,7 +120,7 @@ final class RefreshCoordinator {
                 fetched = (bundle.current, source.servesSampleData)
             } catch {
                 Self.log.error("Refresh failed: \(error.localizedDescription, privacy: .public)")
-                state = .failed(String(localized: "Couldn't update the forecast. Showing the last one."))
+                state = .failed(Self.failureMessage(hasLast: previous != nil))
                 return
             }
         }
@@ -126,8 +131,14 @@ final class RefreshCoordinator {
             try await recompute(location: location, now: now, previous: previous, fetched: fetched)
         } catch {
             Self.log.error("Recompute failed: \(error.localizedDescription, privacy: .public)")
-            state = .failed(String(localized: "Couldn't update the forecast. Showing the last one."))
+            state = .failed(Self.failureMessage(hasLast: previous != nil))
         }
+    }
+
+    /// Promises the last forecast only when there is one to show.
+    private static func failureMessage(hasLast: Bool) -> String {
+        hasLast ? String(localized: "Couldn't update the forecast. Showing the last one.")
+                : String(localized: "Couldn't get the forecast. Check your connection and try again.")
     }
 
     private enum RecomputeError: Error { case noData }

@@ -26,9 +26,9 @@ enum Theme {
 
     static func color(for level: RiskLevel) -> Color {
         switch level {
-        case .low: Color(light: 0x3C7362, dark: 0x93BBA9)      // sage
-        case .moderate: Color(light: 0x9A5B06, dark: 0xF2A950) // amber
-        case .high: Color(light: 0xB03F2E, dark: 0xF4846E)     // coral
+        case .low: Color(light: 0x326353, dark: 0x93BBA9)      // sage
+        case .moderate: Color(light: 0x834D04, dark: 0xF2A950) // amber
+        case .high: Color(light: 0x9C3626, dark: 0xF4846E)     // coral
         }
     }
 

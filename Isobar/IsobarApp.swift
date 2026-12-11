@@ -25,6 +25,7 @@ struct IsobarApp: App {
         #if DEBUG
         if DebugLaunch.disablesAnimations { UIView.setAnimationsEnabled(false) }
         DebugLaunch.applyOnboardingOverride()
+        if DebugLaunch.now != nil { DebugLaunch.clearForPinnedClock(store: .shared, context: container.mainContext) }
         #endif
         self.container = container
         let coordinator = RefreshCoordinator.live(modelContainer: container)
@@ -44,7 +45,7 @@ struct IsobarApp: App {
                         await coordinator.setLocation(cell: seed.cell, placeName: seed.placeName, isManual: seed.isManual)
                     }
                     if let count = DebugLaunch.seedHeadaches {
-                        DebugLaunch.seedHeadaches(count, context: container.mainContext)
+                        DebugLaunch.seedHeadaches(count, context: container.mainContext, now: DebugLaunch.now ?? Date())
                         await coordinator.refresh(reason: .userPull)
                     }
                     if DebugLaunch.skipsStoreKitAtLaunch { return }

@@ -123,14 +123,15 @@ private struct ProLockBadge: View {
         if compact {
             VStack(spacing: 1) {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.footnote.weight(.semibold))
                 Text(WidgetCopy.unlock)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.6)
             }
             .padding(.horizontal, 6)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .widgetAccentable()
         } else {
             Label(WidgetCopy.unlock, systemImage: "lock.fill")

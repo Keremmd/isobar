@@ -86,5 +86,30 @@ enum DebugLaunch {
 
     /// `-mockSensor` shows a fixed barometer reading where there is no sensor (the simulator).
     static var mockSensorHPa: Double? { arguments.contains("-mockSensor") ? 1008.6 : nil }
+
+    /// `-debugNow 2026-12-09T08:00:00+03:00` stops the clock at that instant for the refresh, the
+    /// mock weather and Today, so screenshots and UI audits read the same at any time of day.
+    /// It also starts from a clean slate (see `clearForPinnedClock`).
+    static let now: Date? = pinnedNow(arguments: ProcessInfo.processInfo.arguments)
+
+    static func pinnedNow(arguments: [String]) -> Date? {
+        guard let i = arguments.firstIndex(of: "-debugNow"), i + 1 < arguments.count else { return nil }
+        return try? Date(arguments[i + 1], strategy: .iso8601)
+    }
+
+    /// The forecast cache, pressure history, call budget, planned alerts and headache log belong
+    /// to another clock, so a pinned launch drops them; the location and settings stay.
+    /// (`-seedHeadaches` then seeds the log around the pinned instant.)
+    @MainActor
+    static func clearForPinnedClock(store: SnapshotStore, context: ModelContext) {
+        store.update {
+            $0.snapshot = nil
+            $0.scheduledAlerts = [:]
+            $0.budget = CallBudget()
+        }
+        try? context.delete(model: PressureSample.self)
+        try? context.delete(model: HeadacheEntry.self)
+        try? context.save()
+    }
 }
 #endif

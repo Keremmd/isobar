@@ -24,11 +24,17 @@ enum WeatherSources {
     /// shape. DEBUG simulator builds fall back to the mock when WeatherKit refuses the request
     /// (no team ID or WeatherKit capability yet).
     static func makeDefault(arguments: [String] = ProcessInfo.processInfo.arguments) -> any WeatherSource {
+        var mock = MockWeatherSource()
+        #if DEBUG
+        // `-debugNow` stops the mock's clock too.
+        if let pinned = DebugLaunch.pinnedNow(arguments: arguments) { mock.now = { pinned } }
+        #endif
         if arguments.contains("-mockWeather") {
-            return MockWeatherSource(scenario: MockWeatherSource.Scenario(arguments: arguments) ?? .tomorrowNoon)
+            mock.scenario = MockWeatherSource.Scenario(arguments: arguments) ?? .tomorrowNoon
+            return mock
         }
         #if DEBUG && targetEnvironment(simulator)
-        return FallbackWeatherSource(primary: WeatherKitSource(), fallback: MockWeatherSource())
+        return FallbackWeatherSource(primary: WeatherKitSource(), fallback: mock)
         #else
         return WeatherKitSource()
         #endif

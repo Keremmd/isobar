@@ -45,6 +45,14 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(HistoryCopy.change(drop: 7.1, unit: .hPa), "Fell 7.1 hPa")
     }
 
+    /// A drop too small to show in the unit reads "No drop", never "Fell 0.00 inHg".
+    func testChangeTooSmallForTheUnitIsNoDrop() {
+        XCTAssertEqual(HistoryCopy.change(drop: 0.1, unit: .inHg), "No drop")
+        XCTAssertEqual(HistoryCopy.change(drop: 0.1, unit: .hPa), "Fell 0.1 hPa")
+        XCTAssertEqual(HistoryCopy.change(drop: 0.5, unit: .mmHg), "No drop")
+        XCTAssertEqual(HistoryCopy.change(drop: 0.2, unit: .inHg), "Fell 0.01 inHg")
+    }
+
     // MARK: Free history limit
 
     func testFreeUsersSeeFourteenDays() {

@@ -49,7 +49,7 @@ struct TodayView: View {
                 // Re-keyed on every return to the foreground, so entries the widget or the
                 // control saved in another process are fetched again.
                 HeadacheReader { headaches in
-                    content(now: context.date, headaches: headaches)
+                    content(now: Self.clock(context.date), headaches: headaches)
                 }
                 .id(headacheQuery.value)
                     .padding(.horizontal, 20)
@@ -80,6 +80,15 @@ struct TodayView: View {
             guard hasCompletedOnboarding else { return }
             sheet = DebugLaunch.openSheet.flatMap(TodaySheet.init(debugName:))
         }
+        #endif
+    }
+
+    /// The timeline's minute, or the `-debugNow` instant in DEBUG builds.
+    private static func clock(_ date: Date) -> Date {
+        #if DEBUG
+        DebugLaunch.now ?? date
+        #else
+        date
         #endif
     }
 
@@ -236,6 +245,7 @@ struct TodayView: View {
                 .font(.body)
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("riskDetail")
             if snapshot.personalThreshold != nil {
                 Label(String(localized: "Using your personal threshold"), systemImage: "person.crop.circle")
                     .font(.footnote)

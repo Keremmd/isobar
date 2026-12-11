@@ -12,6 +12,14 @@ struct PressureChart: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 220
     @State private var revealed = false
+    /// The leading edge of the visible range while Pro scrolls through the week.
+    @State private var scrollX: Date
+
+    init(data: PressureChartData, onUpgrade: @escaping () -> Void) {
+        self.data = data
+        self.onUpgrade = onUpgrade
+        _scrollX = State(initialValue: data.initialScroll)
+    }
 
     var body: some View {
         chart
@@ -20,7 +28,7 @@ struct PressureChart: View {
             .chartXAxis { xAxis }
             .chartYAxis { yAxis }
             .chartLegend(.hidden)
-            .modifier(ScrollWhenLong(data: data))
+            .modifier(ScrollWhenLong(data: data, position: $scrollX))
             .frame(height: min(height, 320))
             .mask(alignment: .leading) {
                 Rectangle().scaleEffect(x: revealed || reduceMotion ? 1 : 0, anchor: .leading)
@@ -117,8 +125,9 @@ struct PressureChart: View {
                 let hour = calendar.component(.hour, from: date)
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                     .foregroundStyle(Theme.hairline)
-                // A label centred within 3 hours of either end would hang off the plot.
-                let clear = data.xDomain.lowerBound.addingTimeInterval(3 * 3600)...data.xDomain.upperBound.addingTimeInterval(-3 * 3600)
+                // A label centred within 3 hours of either visible end would be cut off.
+                let shown = visibleRange
+                let clear = shown.lowerBound.addingTimeInterval(3 * 3600)...shown.upperBound.addingTimeInterval(-3 * 3600)
                 if (hour == 0 || hour == 12) && clear.contains(date) {
                     AxisValueLabel(centered: false, anchor: .top) {
                         Text(hour == 0 ? ClockFormat.string(date, "EEE", calendar: calendar)
@@ -129,6 +138,12 @@ struct PressureChart: View {
                 }
             }
         }
+    }
+
+    /// The whole domain, or the part on screen while Pro scrolls.
+    private var visibleRange: ClosedRange<Date> {
+        guard data.isScrollable else { return data.xDomain }
+        return scrollX...scrollX.addingTimeInterval(data.visibleLength)
     }
 
     /// Local 12 AM, 6 AM, 12 PM and 6 PM across the domain.
@@ -214,13 +229,14 @@ private struct HeadacheMark: View {
 /// Pro scrolls through seven days, opening on the last 24 hours and the 48 ahead.
 private struct ScrollWhenLong: ViewModifier {
     let data: PressureChartData
+    @Binding var position: Date
 
     func body(content: Content) -> some View {
         if data.isScrollable {
             content
                 .chartScrollableAxes(.horizontal)
                 .chartXVisibleDomain(length: data.visibleLength)
-                .chartScrollPosition(initialX: data.initialScroll)
+                .chartScrollPosition(x: $position)
         } else {
             content
         }

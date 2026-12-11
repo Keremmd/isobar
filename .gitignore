@@ -1,4 +1,6 @@
-tools/
+# Downloaded tools; tools/icon is ours and committed.
+tools/xcodegen/
+tools/dl/
 *.xcodeproj/xcuserdata/
 *.xcodeproj/project.xcworkspace/xcuserdata/
 .build/

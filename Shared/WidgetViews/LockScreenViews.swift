@@ -27,13 +27,15 @@ struct LockCircularView: View {
         } currentValueLabel: {
             VStack(spacing: 0) {
                 Image(systemName: Theme.symbol(for: level))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                 Text(level.title)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.5)
             }
             .frame(maxWidth: 36)
+            // Text styles follow the reader's size; the gauge's middle holds about this much.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         } minimumValueLabel: {
             Text(String(localized: "Lo"))
         } maximumValueLabel: {
@@ -55,14 +57,15 @@ struct LockCircularView: View {
             AccessoryWidgetBackground()
             VStack(spacing: 2) {
                 Image(systemName: entry.forecast == nil ? "location" : "arrow.clockwise")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.footnote.weight(.semibold))
                 Text(String(localized: "Open Isobar"))
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.6)
             }
             .padding(.horizontal, 6)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
         .widgetAccentable()
         .accessibilityElement(children: .ignore)

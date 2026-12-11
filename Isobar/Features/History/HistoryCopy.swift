@@ -53,10 +53,11 @@ enum HistoryCopy {
                   : String(localized: "Based on \(logs) logged headaches")
     }
 
-    /// The 24 h change before an entry: "Fell 0.21 inHg", "No drop", or "—" without samples.
+    /// The 24 h change before an entry: "Fell 0.21 inHg", "No drop" (also when the drop rounds
+    /// to zero in the unit, never "Fell 0.00 inHg"), or "—" without samples.
     static func change(drop: Double?, unit: PressureUnit) -> String {
         guard let drop else { return "—" }
-        guard drop > 0.05 else { return String(localized: "No drop") }
+        guard drop > 0.05, (Double(unit.formatValue(drop)) ?? 0) > 0 else { return String(localized: "No drop") }
         return String(localized: "Fell \(unit.formatDelta(drop))")
     }
 
