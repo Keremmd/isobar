@@ -57,6 +57,8 @@ final class ProFlowAuditTests: XCTestCase {
         "section-pro": 6.83, "section-about": 6.83,
         "unit-hPa": 16.21, "unit-mb": 16.21, "unit-inHg": 16.21, "unit-mmHg": 16.21, // ink on a chip
         "alertsToggle": 14.86,         // ink on the surface; its detail line, secondary ink: 6.26
+        "alertsPermission": 14.86,     // "Turn on alerts" / "Open Settings": ink on the surface, as getPro
+        "alertsPermissionNote": 14.86, // "Notifications are off for Isobar.": ink on the surface
         "leadTimeTitle": 14.86,        // ink on the surface
         "lead-1": 16.21, "lead-3": 16.21, "lead-6": 16.21,                           // ink on a chip
         "quietTitle": 14.86,           // ink on the surface

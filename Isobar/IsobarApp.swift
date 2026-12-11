@@ -13,6 +13,8 @@ struct IsobarApp: App {
     @State private var coordinator: RefreshCoordinator
     @State private var store = Store()
     @State private var sensor = IsobarApp.makeSensor()
+    /// Follows the user on every foreground (spec §3); never asks for permission itself.
+    @State private var location = LocationService()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -61,7 +63,8 @@ struct IsobarApp: App {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                Task { await coordinator.refresh(reason: .foreground) }
+                Task { await coordinator.updateAlertAuthorization() }
+                Task { await coordinator.foregroundRefresh(location: location) }
             case .background:
                 Self.scheduleBackgroundRefresh()
             default:

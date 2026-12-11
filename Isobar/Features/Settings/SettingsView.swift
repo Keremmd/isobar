@@ -9,6 +9,7 @@ struct SettingsView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.openURL) private var openURL
     @Environment(RefreshCoordinator.self) private var coordinator
     @Environment(Store.self) private var store
 
@@ -18,7 +19,6 @@ struct SettingsView: View {
     @State private var location = LocationService()
     @State private var sheet: SettingsSheet?
     @State private var managing = false
-    @State private var alertsNote: String?
     @State private var locationNote: String?
     @State private var isLocating = false
     @State private var isSearching = false
@@ -37,6 +37,11 @@ struct SettingsView: View {
 
     /// The settings as they apply to this user (free users see the free lead time and no summary).
     private var settings: AlertSettings { ProGate.clamp(stored, isPro: store.isPro) }
+
+    /// The alerts switch as iOS allows it: never on while no notification can arrive.
+    private var alertsStatus: AlertsStatus {
+        AlertsStatus(enabled: settings.enabled, authorization: coordinator.alertAuthorization)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -66,6 +71,8 @@ struct SettingsView: View {
             }
         }
         .manageSubscriptionsSheet(isPresented: $managing)
+        // The user may have changed notifications in the Settings app since the last read.
+        .task { await coordinator.updateAlertAuthorization() }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
@@ -112,7 +119,7 @@ struct SettingsView: View {
     private var alertsSection: some View {
         SettingsSection(String(localized: "Alerts"), id: "alerts") {
             SettingsPanel {
-                Toggle(isOn: Binding(get: { settings.enabled }, set: setAlertsEnabled)) {
+                Toggle(isOn: Binding(get: { alertsStatus.switchIsOn }, set: setAlertsEnabled)) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Pressure change alerts")
                             .foregroundStyle(Theme.ink)
@@ -126,8 +133,8 @@ struct SettingsView: View {
                 .padding(.vertical, 12)
                 .frame(minHeight: 54)
                 .accessibilityIdentifier("alertsToggle")
-                if let alertsNote {
-                    note(alertsNote)
+                if let prompt = alertsStatus.prompt {
+                    alertsPrompt(prompt)
                 }
                 SettingsDivider()
                 leadTimeRow
@@ -138,6 +145,19 @@ struct SettingsView: View {
                 SettingsDivider()
                 morningSummaryRow
             }
+        }
+    }
+
+    /// Why alerts can't arrive, and the one step that fixes it.
+    @ViewBuilder
+    private func alertsPrompt(_ prompt: AlertsStatus.Prompt) -> some View {
+        if let message = prompt.message {
+            note(message)
+                .accessibilityIdentifier("alertsPermissionNote")
+        }
+        let blocked = alertsStatus == .blocked
+        linkRow(prompt.action, symbol: blocked ? "gear" : "bell.badge", id: "alertsPermission") {
+            if blocked { openNotificationSettings() } else { setAlertsEnabled(true) }
         }
     }
 
@@ -433,15 +453,21 @@ struct SettingsView: View {
         Task { await coordinator.refresh(reason: .recompute) }
     }
 
+    /// Turning alerts on asks for permission; once refused, only the Settings app can allow
+    /// it, so it opens there. A refusal shows through `alertsStatus`.
     private func setAlertsEnabled(_ enabled: Bool) {
-        alertsNote = nil
         save { $0.enabled = enabled }
         guard enabled else { return }
-        Task {
-            if await !coordinator.requestAlertPermission() {
-                alertsNote = String(localized: "Notifications are off for Isobar. Turn them on in the Settings app to get alerts.")
-            }
+        if alertsStatus == .blocked {
+            openNotificationSettings()
+        } else {
+            Task { await coordinator.requestAlertPermission() }
         }
+    }
+
+    private func openNotificationSettings() {
+        guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
+        openURL(url)
     }
 
     private func useCurrentLocation() async {

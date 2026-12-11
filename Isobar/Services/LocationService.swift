@@ -4,13 +4,28 @@ import MapKit
 import Observation
 import IsobarCore
 
+/// What the foreground refresh needs to follow the user: `LocationService` in the app.
+@MainActor
+protocol LocationProviding {
+    var isAuthorized: Bool { get }
+    /// One fix rounded to a cell, not yet named. Nil without permission or a fix in time.
+    func currentFix() async -> LocationCell?
+    /// The cell's "City, ST" name from Apple Maps, or nil.
+    func placeName(for cell: LocationCell) async -> String?
+}
+
 /// When-in-use location, reverse geocoding to a "City, ST" name, and city search.
 @MainActor @Observable
-final class LocationService: NSObject {
+final class LocationService: NSObject, LocationProviding {
     var authorization: CLAuthorizationStatus
+
+    /// How long a fix may take before the caller goes on without one.
+    nonisolated static let fixTimeout: Duration = .seconds(10)
 
     @ObservationIgnored private let manager: CLLocationManager
     @ObservationIgnored private var waiters: [CheckedContinuation<CLLocation?, Never>] = []
+    /// Counts location requests, so a timeout only ends the request it was set for.
+    @ObservationIgnored private var requestNumber = 0
     @ObservationIgnored private var authorizationWaiters: [CheckedContinuation<Bool, Never>] = []
 
     override init() {
@@ -43,10 +58,14 @@ final class LocationService: NSObject {
     /// One location fix rounded to a cell, with its place name. Nil without permission or a fix.
     /// Only the rounded cell (about 1 km) leaves the device: the raw fix is never geocoded.
     func currentCell() async -> (LocationCell, String)? {
-        guard isAuthorized, let location = await requestLocation() else { return nil }
-        let cell = LocationCell(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+        guard let cell = await currentFix() else { return nil }
         let name = await placeName(for: cell) ?? String(localized: "Current Location")
         return (cell, name)
+    }
+
+    func currentFix() async -> LocationCell? {
+        guard isAuthorized, let location = await requestLocation() else { return nil }
+        return LocationCell(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
     }
 
     /// What reverse geocoding sends to Apple's Maps services: the cell's rounded centre.
@@ -73,20 +92,30 @@ final class LocationService: NSObject {
 
     // MARK: Private
 
+    /// One fix, or nil after `fixTimeout` (Core Location may take longer to give up).
     private func requestLocation() async -> CLLocation? {
         await withCheckedContinuation { continuation in
             waiters.append(continuation)
-            if waiters.count == 1 { manager.requestLocation() }
+            guard waiters.count == 1 else { return }
+            requestNumber += 1
+            let number = requestNumber
+            manager.requestLocation()
+            Task { [weak self] in
+                try? await Task.sleep(for: Self.fixTimeout)
+                guard let self, self.requestNumber == number else { return }
+                self.finish(nil)
+            }
         }
     }
 
     private func finish(_ location: CLLocation?) {
         let pending = waiters
         waiters = []
+        requestNumber += 1
         pending.forEach { $0.resume(returning: location) }
     }
 
-    private func placeName(for cell: LocationCell) async -> String? {
+    func placeName(for cell: LocationCell) async -> String? {
         let location = Self.geocodingLocation(for: cell)
         if #available(iOS 26, *) {
             guard let request = MKReverseGeocodingRequest(location: location),

@@ -20,21 +20,23 @@ extension WeatherSource {
 }
 
 enum WeatherSources {
-    /// `-mockWeather` forces the mock; with it, `-mockScenario calm|moderate|high` picks the
-    /// shape. DEBUG simulator builds fall back to the mock when WeatherKit refuses the request
-    /// (no team ID or WeatherKit capability yet).
+    /// Release always uses WeatherKit. In DEBUG, `-mockWeather` forces the mock; with it,
+    /// `-mockScenario calm|moderate|high` picks the shape. DEBUG simulator builds fall back to
+    /// the mock when WeatherKit refuses the request (no team ID or WeatherKit capability yet).
     static func makeDefault(arguments: [String] = ProcessInfo.processInfo.arguments) -> any WeatherSource {
-        var mock = MockWeatherSource()
         #if DEBUG
+        var mock = MockWeatherSource()
         // `-debugNow` stops the mock's clock too.
         if let pinned = DebugLaunch.pinnedNow(arguments: arguments) { mock.now = { pinned } }
-        #endif
         if arguments.contains("-mockWeather") {
             mock.scenario = MockWeatherSource.Scenario(arguments: arguments) ?? .tomorrowNoon
             return mock
         }
-        #if DEBUG && targetEnvironment(simulator)
+        #if targetEnvironment(simulator)
         return FallbackWeatherSource(primary: WeatherKitSource(), fallback: mock)
+        #else
+        return WeatherKitSource()
+        #endif
         #else
         return WeatherKitSource()
         #endif
@@ -88,12 +90,14 @@ struct MockWeatherSource: WeatherSource {
         /// 7 hPa over 10 h that began 2 h ago: High risk later today.
         case high
 
+        #if DEBUG
         /// The value after `-mockScenario`; `tomorrowNoon` is the default and has no argument.
         init?(arguments: [String]) {
             guard let i = arguments.firstIndex(of: "-mockScenario"), i + 1 < arguments.count,
                   let scenario = Scenario(rawValue: arguments[i + 1]), scenario != .tomorrowNoon else { return nil }
             self = scenario
         }
+        #endif
 
         var dropAmount: Double {
             switch self {

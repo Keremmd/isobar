@@ -60,16 +60,26 @@ final class FakeNotifier: NotificationScheduling {
     let calls = Locked<[[PlannedAlert]]>([])
     /// "replace" and "authorize" in the order they happened.
     let events = Locked<[String]>([])
+    /// What iOS would say about notifications; a request answers it.
+    let status: Locked<AlertAuthorization>
     private let grants: Bool
-    init(grants: Bool = true) { self.grants = grants }
+    private let replaceDelay: Duration
+    init(grants: Bool = true, status: AlertAuthorization = .notDetermined, replaceDelay: Duration = .zero) {
+        self.grants = grants
+        self.status = Locked(status)
+        self.replaceDelay = replaceDelay
+    }
     func replaceAll(with alerts: [PlannedAlert]) async {
+        if replaceDelay > .zero { try? await Task.sleep(for: replaceDelay) }
         calls.withLock { $0.append(alerts) }
         events.withLock { $0.append("replace") }
     }
     func requestAuthorization() async -> Bool {
         events.withLock { $0.append("authorize") }
+        status.withLock { $0 = grants ? .allowed : .denied }
         return grants
     }
+    func authorization() async -> AlertAuthorization { status.current }
 }
 
 final class TestClock: @unchecked Sendable {
@@ -824,6 +834,26 @@ final class ProChangeTests: XCTestCase {
         await coordinator.proChanged()
         XCTAssertEqual(store.alertSettings.leadHours, 3)
         XCTAssertEqual(store.alertSettings.quietEndHour, 8)
+    }
+
+    /// Onboarding: the user subscribes while the first refresh is already past its Pro check
+    /// (here, waiting on the notification center). The purchase still gets a Pro pass of its own.
+    func testSubscribingDuringARunningRefreshReplansAfterIt() async throws {
+        let start = Date().addingTimeInterval(26 * 3600)
+        source.set { $0.pressure = { t in 1016 - 4 * min(max(t.timeIntervalSince(start) / 3600, 0), 10) / 10 } }
+        let notifier = FakeNotifier(replaceDelay: .milliseconds(300))
+        let coordinator = RefreshCoordinator(source: source, store: store, modelContainer: container, notifier: notifier)
+        let first = Task { await coordinator.refresh(reason: .userPull) }
+        try await Task.sleep(for: .milliseconds(100))
+        store.isPro = true
+        await coordinator.proChanged()
+        await first.value
+
+        let calls = notifier.calls.current
+        XCTAssertEqual(calls.count, 2, "the running pass's free plan, then a Pro plan")
+        XCTAssertEqual(calls.first?.count, 0, "free users get no Moderate alert")
+        XCTAssertEqual(calls.last?.filter { $0.id.hasPrefix("isobar.window.") }.count, 1, "Pro gets the Moderate alert")
+        XCTAssertEqual(source.bundleCalls, 1, "the Pro pass recomputes from stored samples")
     }
 }
 

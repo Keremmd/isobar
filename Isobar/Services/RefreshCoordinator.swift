@@ -23,12 +23,17 @@ final class RefreshCoordinator {
     /// What the learner made of the logged headaches on the last recompute. Set for free and
     /// Pro users alike; only Pro surfaces it (the snapshot's threshold and the insights card).
     private(set) var thresholdResult: ThresholdResult?
+    /// Whether iOS lets Isobar notify, as last read (nil until the first read). Settings shows
+    /// the alerts switch from it, so the switch never reads on while no alert can arrive.
+    private(set) var alertAuthorization: AlertAuthorization?
 
     @ObservationIgnored private let source: any WeatherSource
     @ObservationIgnored private let store: SnapshotStore
     @ObservationIgnored private let modelContainer: ModelContainer
     @ObservationIgnored private let notifier: any NotificationScheduling
     @ObservationIgnored private let now: () -> Date
+    /// The device's calendar and time zone as they are at each use (`autoupdatingCurrent`
+    /// in the app), so a process that outlives a time-zone change plans in the new zone.
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private var inFlight: Task<Void, Never>?
 
@@ -41,7 +46,7 @@ final class RefreshCoordinator {
 
     init(source: any WeatherSource, store: SnapshotStore, modelContainer: ModelContainer,
          notifier: any NotificationScheduling, now: @escaping () -> Date = Date.init,
-         calendar: Calendar = .current) {
+         calendar: Calendar = .autoupdatingCurrent) {
         self.source = source
         self.store = store
         self.modelContainer = modelContainer
@@ -73,6 +78,23 @@ final class RefreshCoordinator {
         store.location = StoredLocation(cell: cell, placeName: placeName, isManual: isManual)
         await backfillIfNeeded(cell: cell)
         await refresh(reason: .locationChanged)
+    }
+
+    /// The scene became active. A location from a fix (not a city the user picked) follows the
+    /// user when permission allows: a new cell goes through `setLocation`, which fetches for it
+    /// and starts a segment past 25 km; the same cell is not named again and refreshes as any
+    /// foreground does (no fetch while the cache is under an hour old). Without a fix in
+    /// `LocationService.fixTimeout`, the stored location refreshes.
+    func foregroundRefresh(location: some LocationProviding) async {
+        if let stored = store.location, !stored.isManual, location.isAuthorized,
+           let cell = await location.currentFix(),
+           // Read again: onboarding or Settings may have stored a location during the fix.
+           let latest = store.location, !latest.isManual, latest.cell != cell {
+            let name = await location.placeName(for: cell) ?? String(localized: "Current Location")
+            await setLocation(cell: cell, placeName: name, isManual: false)
+        } else {
+            await refresh(reason: .foreground)
+        }
     }
 
     // MARK: Refresh
@@ -299,7 +321,8 @@ final class RefreshCoordinator {
         store.update { fields in
             fields.alertSettings = ProGate.clamp(fields.alertSettings, isPro: fields.isPro)
         }
-        await refresh(reason: .recompute)
+        // Its own pass: a running refresh may already have read the old tier.
+        await refresh(reason: .recompute, ownPass: true)
     }
 
     // MARK: Notifications
@@ -311,9 +334,16 @@ final class RefreshCoordinator {
     @discardableResult
     func requestAlertPermission(answered: @MainActor (Bool) -> Void = { _ in }) async -> Bool {
         let granted = await notifier.requestAuthorization()
+        alertAuthorization = await notifier.authorization()
         answered(granted)
         if granted { await refresh(reason: .recompute, ownPass: true) }
         return granted
+    }
+
+    /// Reads the system setting again (on every foreground and when Settings appears): the
+    /// user may have changed it in the Settings app.
+    func updateAlertAuthorization() async {
+        alertAuthorization = await notifier.authorization()
     }
 
     // MARK: Headaches

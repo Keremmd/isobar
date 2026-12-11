@@ -20,7 +20,10 @@ targets:
     type: application
     platform: iOS
     sources:
-      - Isobar
+      - path: Isobar
+        excludes: [PrivacyInfo.xcprivacy]
+      - path: Isobar/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - Shared
       - path: docs/legal/privacy.md
         buildPhase: resources
@@ -59,7 +62,10 @@ targets:
     type: app-extension
     platform: iOS
     sources:
-      - IsobarWidgets
+      - path: IsobarWidgets
+        excludes: [PrivacyInfo.xcprivacy]
+      - path: IsobarWidgets/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - Shared
     dependencies:
       - package: IsobarCore

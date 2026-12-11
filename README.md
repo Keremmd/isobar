@@ -71,7 +71,7 @@ Manage Transactions to refund, expire or clear purchases. Unit tests and the pay
 ## DEBUG launch arguments
 
 DEBUG builds read these launch arguments (`Isobar/DebugLaunch.swift`, `Isobar/Services/WeatherSource.swift`). None of
-them are compiled into Release.
+them are compiled into Release, which always uses WeatherKit.
 
 | Argument | Effect |
 |---|---|
@@ -141,6 +141,10 @@ It writes the opaque 1024×1024 icon plus the dark and tinted variants.
   both documents in-app, from the bundled copies.
 - [ ] App Privacy: no data collected. Location is used on device, and an approximate (about 1 km) coordinate goes
   to Apple Weather and Apple Maps.
+- [ ] Privacy manifests: `Isobar/PrivacyInfo.xcprivacy` (no tracking, no data collected, `UserDefaults` for
+  `CA92.1`, the onboarding flag) and `IsobarWidgets/PrivacyInfo.xcprivacy` (no tracking, no data collected, no
+  required-reason APIs). Update them before adding any other required-reason API (file timestamps, boot time, disk
+  space, App Group `UserDefaults`).
 - [ ] Upload screenshots, then submit the subscriptions together with the first build.
 
 ### Store metadata
@@ -161,6 +165,11 @@ The simulator can't cover these. Check each one on a real iPhone with a signed b
 - [ ] **Real WeatherKit data.** Today shows the Apple Weather logo and legal link, not "Sample data".
 - [ ] **Widget "Log headache" button.** Tap it in the medium widget, then open the app: History shows the new entry.
 - [ ] **Control Center control.** Add "Log Headache" to Control Center, tap it, and check History.
+- [ ] **Location follows you.** With "Current location" chosen (not a searched city), travel more than 25 km (or
+  set a simulated location in Xcode), then bring Isobar to the foreground. Today shows the new place name and a fresh
+  forecast, and the alerts are planned again. A searched city never changes.
+- [ ] **Notifications off.** Deny notifications (or tap "Not now" in onboarding). Settings shows the alerts switch
+  off with "Open Settings" (or "Turn on alerts"), never on.
 - [ ] **Notifications.** Allow alerts and wait for a forecast with a Moderate or High window. Check that one alert
   arrives per window, no more than two a day, and none during quiet hours (22:00–07:00 by default).
 - [ ] **StoreKit sandbox.** With a sandbox Apple Account, buy a subscription (trial), check that Pro unlocks the 48 h
