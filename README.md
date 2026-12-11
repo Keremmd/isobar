@@ -52,9 +52,9 @@ In the Apple Developer portal, under Certificates, Identifiers & Profiles → Id
 
 1. Register both App IDs, `com.isobar.app` and `com.isobar.app.widgets`.
 2. Give both of them the **App Groups** capability with `group.com.isobar.app`.
-3. Turn on **WeatherKit** for both App IDs, on the Capabilities tab and on the App Services tab. Only the app calls
-   WeatherKit (`Isobar/Isobar.entitlements`). The widget extension reads the App Group cache and never calls the
-   network, so its entitlements don't request WeatherKit.
+3. Turn on **WeatherKit** for `com.isobar.app` only, on both the Capabilities tab and the App Services tab.
+   Only the app calls WeatherKit (`Isobar/Isobar.entitlements`). The widget extension (`com.isobar.app.widgets`)
+   reads the App Group cache and never calls the network, so it needs the App Group but not WeatherKit.
 4. Wait up to 30 minutes after enabling WeatherKit before the first request succeeds.
 
 Without a team or the WeatherKit capability, a DEBUG simulator build falls back to sample data. Today then shows
