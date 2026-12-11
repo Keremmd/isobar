@@ -36,6 +36,13 @@ public struct CallBudget: Codable, Equatable, Sendable {
         count += 1
     }
 
+    /// Gives back a call recorded at `now` that failed, so failed fetches don't use up the day.
+    /// Does nothing once the day has changed or nothing is recorded.
+    public mutating func refund(now: Date, calendar: Calendar) {
+        guard day == Self.dayString(for: now, calendar: calendar), count > 0 else { return }
+        count -= 1
+    }
+
     /// True when there is no previous fetch, or the last one is at least `minForegroundInterval` old.
     public static func isStale(lastFetch: Date?, now: Date) -> Bool {
         guard let lastFetch else { return true }

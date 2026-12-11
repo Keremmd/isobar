@@ -142,6 +142,7 @@ final class RefreshCoordinator {
                 fetched = (bundle.current, source.servesSampleData)
             } catch {
                 Self.log.error("Refresh failed: \(error.localizedDescription, privacy: .public)")
+                refundCall(reservedAt: now)
                 state = .failed(Self.failureMessage(hasLast: previous != nil))
                 return
             }
@@ -366,6 +367,12 @@ final class RefreshCoordinator {
     // MARK: Budget
 
     /// Atomically checks the daily WeatherKit budget and records one call if allowed.
+    /// Gives back the call `reserveCall` took for a fetch that failed.
+    private func refundCall(reservedAt now: Date) {
+        let calendar = self.calendar
+        store.update { fields in fields.budget.refund(now: now, calendar: calendar) }
+    }
+
     private func reserveCall(now: Date) -> Bool {
         let calendar = self.calendar
         return store.update { fields in

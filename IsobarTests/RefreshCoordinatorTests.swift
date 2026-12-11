@@ -400,6 +400,23 @@ final class RefreshCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.state, .failed("Couldn't get the forecast. Check your connection and try again."))
     }
 
+    /// A failed fetch gives its call back, so tapping Try again while offline can't use up the day.
+    func testFailedFetchDoesNotSpendTheCallBudget() async {
+        setLocation(austin, "Austin, TX")
+        source.set { $0.error = URLError(.notConnectedToInternet) }
+        let coordinator = makeCoordinator()
+        for _ in 0..<15 {  // more than the 12 calls a day
+            await coordinator.refresh(reason: .userPull)
+        }
+        XCTAssertEqual(store.budget.count, 0)
+        XCTAssertEqual(source.bundleCalls, 15)
+
+        source.set { $0.error = nil }
+        await coordinator.refresh(reason: .userPull)
+        XCTAssertNotNil(store.snapshot)
+        XCTAssertEqual(store.budget.count, 1)
+    }
+
     // MARK: Budget and staleness
 
     func testForegroundWithinHourDoesNotFetch() async {

@@ -33,6 +33,26 @@ final class CallBudgetTests: XCTestCase {
         XCTAssertEqual(budget.count, 1)
     }
 
+    func testRefundGivesBackTodaysCall() {
+        var budget = CallBudget()
+        for _ in 0..<CallBudget.dailyLimit {
+            budget.record(now: noon, calendar: calendar)
+        }
+        budget.refund(now: noon, calendar: calendar)
+        XCTAssertEqual(budget.count, 11)
+        XCTAssertTrue(budget.canCall(now: noon, calendar: calendar))
+    }
+
+    func testRefundIgnoresAnotherDayAndNeverGoesNegative() {
+        var budget = CallBudget()
+        budget.refund(now: noon, calendar: calendar)
+        XCTAssertEqual(budget.count, 0)
+
+        budget.record(now: noon, calendar: calendar)
+        budget.refund(now: noon.addingTimeInterval(24 * 3600), calendar: calendar)
+        XCTAssertEqual(budget, CallBudget(day: budget.day, count: 1))
+    }
+
     func testStaleRule() {
         XCTAssertFalse(CallBudget.isStale(lastFetch: noon.addingTimeInterval(-59 * 60), now: noon))
         XCTAssertTrue(CallBudget.isStale(lastFetch: noon.addingTimeInterval(-61 * 60), now: noon))
