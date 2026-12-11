@@ -44,7 +44,8 @@ final class AccessibilityAuditTests: XCTestCase {
 
     private func launch(extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-mockWeather", "-mockScenario", "high", "-seedLocation", "Austin", "-mockSensor"] + extra
+        app.launchArguments = ["-mockWeather", "-mockScenario", "high", "-seedLocation", "Austin", "-mockSensor",
+                               "-skipOnboarding"] + extra
         app.launch()
         XCTAssertTrue(app.staticTexts["Austin, TX"].waitForExistence(timeout: 20), "Today shows the forecast")
         // Let the chart finish drawing in.

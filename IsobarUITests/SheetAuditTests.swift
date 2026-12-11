@@ -15,7 +15,7 @@ final class SheetAuditTests: XCTestCase {
 
     private func audit(sheet: String, waitFor: String, extra: [String]) throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-mockWeather", "-mockScenario", "high", "-seedLocation", "Austin", "-mockSensor",
+        app.launchArguments = ["-mockWeather", "-mockScenario", "high", "-seedLocation", "Austin", "-mockSensor", "-skipOnboarding",
                                "-openSheet", sheet, "-disableAnimations"] + extra
         app.launch()
         let marker = app.descendants(matching: .any)[waitFor]

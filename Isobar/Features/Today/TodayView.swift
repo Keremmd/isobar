@@ -15,10 +15,32 @@ struct TodayView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var readingSize: CGFloat = 84
     @State private var unit: PressureUnit = SnapshotStore.shared.unit
     @State private var sheet: TodaySheet?
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
-    private enum TodaySheet: String, Identifiable {
-        case upgrade, log, settings, history
-        var id: String { rawValue }
+    private enum TodaySheet: Identifiable {
+        /// The paywall, with where it was opened from.
+        case upgrade(String), log, settings, history
+        var id: String {
+            switch self {
+            case .upgrade(let source): "upgrade-\(source)"
+            case .log: "log"
+            case .settings: "settings"
+            case .history: "history"
+            }
+        }
+
+        #if DEBUG
+        /// `-openSheet log|history|settings|paywall`.
+        init?(debugName: String) {
+            switch debugName {
+            case "log": self = .log
+            case "history": self = .history
+            case "settings": self = .settings
+            case "paywall": self = .upgrade("debug")
+            default: return nil
+            }
+        }
+        #endif
     }
 
     var body: some View {
@@ -41,11 +63,23 @@ struct TodayView: View {
         .safeAreaInset(edge: .bottom) {
             if coordinator.state != .needsLocation { logButton }
         }
-        .sheet(item: $sheet) { sheetContent($0) }
+        // Settings can change the unit without changing the snapshot.
+        .sheet(item: $sheet, onDismiss: { unit = SnapshotStore.shared.unit }) { sheetContent($0) }
+        .fullScreenCover(isPresented: Binding(get: { !hasCompletedOnboarding },
+                                              set: { if !$0 { hasCompletedOnboarding = true } })) {
+            OnboardingFlow()
+        }
         .onChange(of: coordinator.snapshot) { unit = SnapshotStore.shared.unit }
         .onChange(of: scenePhase) { old, new in headacheQuery.scenePhaseChanged(from: old, to: new) }
+        .onOpenURL { url in
+            guard DeepLink(url: url) == .pro, !store.isPro, hasCompletedOnboarding else { return }
+            sheet = .upgrade("widget")
+        }
         #if DEBUG
-        .task { sheet = DebugLaunch.openSheet.flatMap(TodaySheet.init(rawValue:)) }
+        .task {
+            guard hasCompletedOnboarding else { return }
+            sheet = DebugLaunch.openSheet.flatMap(TodaySheet.init(debugName:))
+        }
         #endif
     }
 
@@ -229,10 +263,10 @@ struct TodayView: View {
             }
             // Plot text can't reflow, so it stops growing at xxLarge; the chart's spoken
             // summary and Audio Graph carry the same content at any size.
-            PressureChart(data: data, onUpgrade: { sheet = .upgrade })
+            PressureChart(data: data, onUpgrade: { sheet = .upgrade("chart") })
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             if !store.isPro {
-                Button { sheet = .upgrade } label: {
+                Button { sheet = .upgrade("chart") } label: {
                     Label(String(localized: "See 48 hours with Pro"), systemImage: "lock.fill")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Theme.accent)
@@ -247,7 +281,7 @@ struct TodayView: View {
     private func details(_ snapshot: ForecastSnapshot, loggedCount: Int) -> some View {
         VStack(spacing: 0) {
             ThresholdRow(threshold: snapshot.personalThreshold, isPro: store.isPro, loggedCount: loggedCount,
-                         unit: unit, onUpgrade: { sheet = .upgrade })
+                         unit: unit, onUpgrade: { sheet = .upgrade("threshold") })
                 .padding(.horizontal, 18)
                 .padding(.vertical, 16)
             if sensor.isAvailable {
@@ -290,23 +324,9 @@ struct TodayView: View {
     private func sheetContent(_ sheet: TodaySheet) -> some View {
         switch sheet {
         case .log: LogHeadacheSheet()
-        case .history: HistoryView(unit: unit, onUpgrade: { self.sheet = .upgrade })
-        case .upgrade, .settings: placeholder(for: sheet)
+        case .history: HistoryView(unit: unit, onUpgrade: { self.sheet = .upgrade($0) })
+        case .settings: SettingsView()
+        case .upgrade(let source): PaywallView(source: source)
         }
-    }
-
-    /// Stand-ins until Task 13 builds the upgrade and settings sheets.
-    private func placeholder(for sheet: TodaySheet) -> some View {
-        let title = switch sheet {
-        case .upgrade: String(localized: "Isobar Pro")
-        case .settings: String(localized: "Settings")
-        case .log, .history: ""
-        }
-        return Text(title)
-            .font(.title2.weight(.semibold))
-            .foregroundStyle(Theme.ink)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.background)
-            .presentationDetents([.medium])
     }
 }

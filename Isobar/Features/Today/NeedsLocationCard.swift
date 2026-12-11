@@ -6,19 +6,9 @@ import IsobarCore
 struct NeedsLocationCard: View {
     @Environment(RefreshCoordinator.self) private var coordinator
     @State private var location = LocationService()
-    @State private var waitingForPermission = false
     @State private var isWorking = false
     @State private var problem: String?
     @State private var isSearching = false
-    @State private var query = ""
-    @State private var results: [Place] = []
-    @FocusState private var searchFocused: Bool
-
-    private struct Place: Identifiable {
-        let name: String
-        let cell: LocationCell
-        var id: String { "\(name)|\(cell.latitude),\(cell.longitude)" }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -53,11 +43,12 @@ struct NeedsLocationCard: View {
                 .buttonStyle(PrimaryButtonStyle())
 
                 if isSearching {
-                    searchField
+                    CitySearch(location: location) { name, cell in
+                        Task { await choose(name: name, cell: cell) }
+                    }
                 } else {
                     Button {
                         isSearching = true
-                        searchFocused = true
                     } label: {
                         Label("Search city", systemImage: "magnifyingglass")
                     }
@@ -70,84 +61,16 @@ struct NeedsLocationCard: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
             }
-
-            if isSearching, !results.isEmpty {
-                resultList
-            }
         }
-        .onChange(of: location.authorization) {
-            guard waitingForPermission else { return }
-            waitingForPermission = false
-            Task { await useCurrentLocation() }
-        }
-        .task(id: query) {
-            try? await Task.sleep(for: .milliseconds(300))
-            guard !Task.isCancelled else { return }
-            let found = await location.search(query)
-            guard !Task.isCancelled else { return }
-            results = found.map { Place(name: $0.name, cell: $0.cell) }
-        }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(Theme.secondaryInk)
-            TextField("City", text: $query)
-                .focused($searchFocused)
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
-                .submitLabel(.search)
-                .foregroundStyle(Theme.ink)
-        }
-        .font(.body)
-        .padding(.horizontal, 18)
-        .frame(minHeight: 54)
-        .background(Theme.surface, in: .capsule)
-        .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
-    }
-
-    private var resultList: some View {
-        VStack(spacing: 0) {
-            ForEach(results.prefix(6)) { place in
-                Button {
-                    Task { await choose(place) }
-                } label: {
-                    HStack {
-                        Text(place.name)
-                            .foregroundStyle(Theme.ink)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Theme.secondaryInk)
-                    }
-                    .padding(.vertical, 14)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                if place.id != results.prefix(6).last?.id {
-                    Divider().overlay(Theme.hairline)
-                }
-            }
-        }
-        .padding(.horizontal, 18)
-        .background(Theme.surface, in: .rect(cornerRadius: 20))
     }
 
     // MARK: Actions
 
     private func useCurrentLocation() async {
         problem = nil
-        switch location.authorization {
-        case .notDetermined:
-            waitingForPermission = true
-            location.requestWhenInUse()
-            return
-        case .denied, .restricted:
+        guard await location.authorize() else {
             problem = String(localized: "Location is off for Isobar. Search for a city, or turn it on in Settings.")
             return
-        default:
-            break
         }
         isWorking = true
         defer { isWorking = false }
@@ -158,10 +81,9 @@ struct NeedsLocationCard: View {
         await coordinator.setLocation(cell: cell, placeName: name, isManual: false)
     }
 
-    private func choose(_ place: Place) async {
-        searchFocused = false
+    private func choose(name: String, cell: LocationCell) async {
         isWorking = true
         defer { isWorking = false }
-        await coordinator.setLocation(cell: place.cell, placeName: place.name, isManual: true)
+        await coordinator.setLocation(cell: cell, placeName: name, isManual: true)
     }
 }

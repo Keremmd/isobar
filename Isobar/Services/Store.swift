@@ -11,6 +11,8 @@ final class Store {
     private(set) var products: [Product] = []
     private(set) var isPro: Bool
     private(set) var isEligibleForTrial = true
+    /// The last product load failed (offline, App Store unavailable); `load()` again to retry.
+    private(set) var loadFailed = false
 
     /// Called when `isPro` changes, so the alert tier and widgets can refresh.
     @ObservationIgnored var onProChanged: (@MainActor () async -> Void)?
@@ -27,8 +29,10 @@ final class Store {
         do {
             let loaded = try await Product.products(for: Self.productIDs)
             products = loaded.sorted { $0.price > $1.price }
+            loadFailed = products.isEmpty
         } catch {
             Self.log.error("Product load failed: \(error.localizedDescription, privacy: .public)")
+            loadFailed = products.isEmpty
         }
         if let group = products.first?.subscription?.subscriptionGroupID {
             isEligibleForTrial = await Product.SubscriptionInfo.isEligibleForIntroOffer(for: group)
@@ -36,25 +40,45 @@ final class Store {
         await updateEntitlements()
     }
 
-    /// Returns true when the purchase completed and is verified.
-    func purchase(_ product: Product) async throws -> Bool {
-        let result = try await product.purchase()
-        switch result {
-        case .success(let verification):
-            guard case .verified(let transaction) = verification else { return false }
-            await transaction.finish()
-            await updateEntitlements()
-            return true
-        case .pending, .userCancelled:
-            return false
-        @unknown default:
-            return false
+    enum PurchaseOutcome: Equatable { case purchased, cancelled, pending }
+
+    enum PurchaseError: LocalizedError {
+        case unverified
+        var errorDescription: String? {
+            String(localized: "The App Store couldn't verify this purchase. Try again, or restore purchases.")
         }
     }
 
-    func restore() async {
-        do { try await AppStore.sync() } catch {
+    /// Throws when the App Store fails or the transaction can't be verified.
+    func purchase(_ product: Product) async throws -> PurchaseOutcome {
+        let result = try await product.purchase()
+        switch result {
+        case .success(let verification):
+            guard case .verified(let transaction) = verification else {
+                Self.log.error("Unverified purchase of \(product.id, privacy: .public)")
+                throw PurchaseError.unverified
+            }
+            await transaction.finish()
+            await updateEntitlements()
+            return .purchased
+        case .pending:
+            return .pending
+        case .userCancelled:
+            return .cancelled
+        @unknown default:
+            return .cancelled
+        }
+    }
+
+    /// Syncs with the App Store, then re-reads entitlements either way. Rethrows the sync error
+    /// (including the user cancelling the sign-in) for the caller to show.
+    func restore() async throws {
+        do {
+            try await AppStore.sync()
+        } catch {
             Self.log.error("Restore failed: \(error.localizedDescription, privacy: .public)")
+            await updateEntitlements()
+            throw error
         }
         await updateEntitlements()
     }

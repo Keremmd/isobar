@@ -22,6 +22,10 @@ targets:
     sources:
       - Isobar
       - Shared
+      - path: docs/legal/privacy.md
+        buildPhase: resources
+      - path: docs/legal/terms.md
+        buildPhase: resources
     dependencies:
       - package: IsobarCore
       - target: IsobarWidgets
@@ -48,6 +52,9 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: [com.isobar.app.refresh]
         NSLocationWhenInUseUsageDescription: "Isobar uses your location to get the pressure forecast where you are. It never leaves your iPhone except to ask Apple Weather for the forecast."
         NSMotionUsageDescription: "Isobar reads your iPhone's barometer to show live air pressure."
+        CFBundleURLTypes:
+          - CFBundleURLName: com.isobar.app
+            CFBundleURLSchemes: [isobar]
   IsobarWidgets:
     type: app-extension
     platform: iOS
@@ -89,6 +96,8 @@ targets:
     platform: iOS
     sources:
       - IsobarUITests
+      - path: Isobar/Isobar.storekit
+        buildPhase: resources
     dependencies:
       - target: Isobar
     settings:

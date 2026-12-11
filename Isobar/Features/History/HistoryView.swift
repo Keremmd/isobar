@@ -8,7 +8,8 @@ import os
 /// never deleted.
 struct HistoryView: View {
     let unit: PressureUnit
-    let onUpgrade: () -> Void
+    /// Opens the paywall, with where from: "insights" or "history".
+    let onUpgrade: (String) -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -56,7 +57,7 @@ struct HistoryView: View {
         let hidden = entries.count - visible.count
         return List {
             Section {
-                InsightsCard(result: coordinator.thresholdResult, isPro: store.isPro, unit: unit, onUpgrade: onUpgrade)
+                InsightsCard(result: coordinator.thresholdResult, isPro: store.isPro, unit: unit, onUpgrade: { onUpgrade("insights") })
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -154,7 +155,7 @@ struct HistoryView: View {
     }
 
     private func unlockRow(hidden: Int) -> some View {
-        Button(action: onUpgrade) {
+        Button { onUpgrade("history") } label: {
             HStack(spacing: 12) {
                 Image(systemName: "lock.fill")
                     .foregroundStyle(Theme.accent)

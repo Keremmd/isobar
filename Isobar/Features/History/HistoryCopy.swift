@@ -70,6 +70,12 @@ enum HistoryCopy {
 
     static let kinds = ["migraine", "sinus", "tension", "other"]
 
+    /// The kind the log sheet starts on: the first of the kinds chosen at onboarding, in the
+    /// order they were listed.
+    static func defaultKind(from chosen: Set<String>) -> String? {
+        kinds.first { chosen.contains($0) }
+    }
+
     static func kindName(_ kind: String) -> String {
         switch kind {
         case "migraine": String(localized: "Migraine")

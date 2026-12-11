@@ -47,14 +47,35 @@ enum DebugLaunch {
         try? context.save()
     }
 
-    /// `-openSheet log|history` opens that sheet on Today at launch.
+    /// `-openSheet log|history|settings|paywall` opens that sheet on Today at launch
+    /// (after onboarding).
     static var openSheet: String? {
         guard let i = arguments.firstIndex(of: "-openSheet"), i + 1 < arguments.count else { return nil }
         return arguments[i + 1]
     }
 
+    /// `-resetOnboarding` shows onboarding again; `-skipOnboarding` marks it done (UI tests
+    /// and screenshots of Today on a fresh install).
+    static func applyOnboardingOverride(_ defaults: UserDefaults = .standard) {
+        if arguments.contains("-resetOnboarding") {
+            defaults.set(false, forKey: "hasCompletedOnboarding")
+        } else if arguments.contains("-skipOnboarding") {
+            defaults.set(true, forKey: "hasCompletedOnboarding")
+        }
+    }
+
     /// `-disableAnimations` turns UIKit and SwiftUI animations off, so UI tests see settled screens.
     static var disablesAnimations: Bool { arguments.contains("-disableAnimations") }
+
+    /// True when the app should leave StoreKit alone at launch: as the host app for IsobarTests,
+    /// or with `-noStoreKit` (the journey UI test's warm-up launch). storekitd fixes a process's
+    /// environment on its first request; on a fresh install that request would come before an
+    /// SKTestSession has saved Isobar.storekit, so the process would talk to the App Store
+    /// sandbox (no products, purchases waiting on an Apple Account sign-in).
+    static var skipsStoreKitAtLaunch: Bool {
+        arguments.contains("-noStoreKit")
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
 
     /// `-widgetGallery free|pro|empty-stale` shows every widget view at its real size instead of
     /// Today, for screenshots: as a free user, as a Pro user, or without a snapshot and stale.

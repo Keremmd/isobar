@@ -11,6 +11,7 @@ final class LocationService: NSObject {
 
     @ObservationIgnored private let manager: CLLocationManager
     @ObservationIgnored private var waiters: [CheckedContinuation<CLLocation?, Never>] = []
+    @ObservationIgnored private var authorizationWaiters: [CheckedContinuation<Bool, Never>] = []
 
     override init() {
         let manager = CLLocationManager()
@@ -27,6 +28,16 @@ final class LocationService: NSObject {
 
     func requestWhenInUse() {
         manager.requestWhenInUseAuthorization()
+    }
+
+    /// Asks for when-in-use permission if it hasn't been asked yet and waits for the answer.
+    /// Returns whether Isobar may use the location.
+    func authorize() async -> Bool {
+        guard authorization == .notDetermined else { return isAuthorized }
+        return await withCheckedContinuation { continuation in
+            authorizationWaiters.append(continuation)
+            if authorizationWaiters.count == 1 { manager.requestWhenInUseAuthorization() }
+        }
     }
 
     /// One location fix rounded to a cell, with its place name. Nil without permission or a fix.
@@ -103,7 +114,13 @@ final class LocationService: NSObject {
 extension LocationService: CLLocationManagerDelegate {
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = manager.authorizationStatus
-        Task { @MainActor in self.authorization = status }
+        Task { @MainActor in
+            self.authorization = status
+            guard status != .notDetermined else { return }
+            let pending = self.authorizationWaiters
+            self.authorizationWaiters = []
+            pending.forEach { $0.resume(returning: self.isAuthorized) }
+        }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {

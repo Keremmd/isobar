@@ -175,12 +175,7 @@ final class RefreshCoordinator {
     }
 
     private func scheduleAlerts(windows: [RiskWindow], isPro: Bool, now: Date) async {
-        var settings = store.alertSettings
-        settings.minimum = isPro ? .moderate : .high
-        if !isPro {
-            settings.leadHours = AlertSettings().leadHours
-            settings.morningSummaryHour = nil
-        }
+        let settings = ProGate.clamp(store.alertSettings, isPro: isPro)
         let unit = store.unit
         let delivered = store.scheduledAlerts.filter { $0.value <= now }
         var planned = AlertPlanner.plan(windows: windows, settings: settings, unit: unit, now: now,
@@ -277,6 +272,18 @@ final class RefreshCoordinator {
         } catch {
             Self.log.error("Logged-entry backfill failed: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    // MARK: Pro
+
+    /// After the subscription starts or lapses: store the settings clamped to what the user
+    /// now has (a lapse drops the Pro lead time and morning summary), then recompute the
+    /// threshold, risk and alerts from stored samples.
+    func proChanged() async {
+        store.update { fields in
+            fields.alertSettings = ProGate.clamp(fields.alertSettings, isPro: fields.isPro)
+        }
+        await refresh(reason: .recompute)
     }
 
     // MARK: Headaches

@@ -24,6 +24,7 @@ struct IsobarApp: App {
         }
         #if DEBUG
         if DebugLaunch.disablesAnimations { UIView.setAnimationsEnabled(false) }
+        DebugLaunch.applyOnboardingOverride()
         #endif
         self.container = container
         let coordinator = RefreshCoordinator.live(modelContainer: container)
@@ -46,8 +47,9 @@ struct IsobarApp: App {
                         DebugLaunch.seedHeadaches(count, context: container.mainContext)
                         await coordinator.refresh(reason: .userPull)
                     }
+                    if DebugLaunch.skipsStoreKitAtLaunch { return }
                     #endif
-                    store.onProChanged = { [coordinator] in await coordinator.refresh(reason: .userPull) }
+                    store.onProChanged = { [coordinator] in await coordinator.proChanged() }
                     let listener = store.listenForTransactions()
                     await store.load()
                     // Keep the listener alive for as long as this view task lives.

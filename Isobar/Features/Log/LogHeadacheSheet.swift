@@ -26,6 +26,8 @@ struct LogHeadacheSheet: View {
         let now = Date()
         _opened = State(initialValue: now)
         _date = State(initialValue: now)
+        // Starts on the first kind chosen at onboarding, if any.
+        _kind = State(initialValue: HistoryCopy.defaultKind(from: SnapshotStore.shared.headacheKinds))
     }
 
     var body: some View {

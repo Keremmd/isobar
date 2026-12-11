@@ -747,3 +747,60 @@ final class RefreshCoordinatorTests: XCTestCase {
         }
     }
 }
+
+// MARK: - Pro changes
+
+@MainActor
+final class ProChangeTests: XCTestCase {
+    private var dir: URL!
+    private var store: SnapshotStore!
+    private var container: ModelContainer!
+    private var source: FakeWeatherSource!
+    private var notifier: FakeNotifier!
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("isobar-pro-\(UUID().uuidString)")
+        store = SnapshotStore(directory: dir)
+        container = try SharedModelContainer.make(inMemory: true)
+        source = FakeWeatherSource()
+        notifier = FakeNotifier()
+        store.location = StoredLocation(cell: LocationCell(latitude: 30.27, longitude: -97.74),
+                                        placeName: "Austin, TX", isManual: true)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    func testLapseClampsStoredSettingsAndRecomputesWithoutFetching() async throws {
+        let coordinator = RefreshCoordinator(source: source, store: store, modelContainer: container, notifier: notifier)
+        store.isPro = true
+        await coordinator.refresh(reason: .userPull)
+        XCTAssertEqual(source.bundleCalls, 1)
+        var settings = AlertSettings()
+        settings.leadHours = 6
+        settings.morningSummaryHour = 8
+        settings.quietStartHour = 21
+        store.alertSettings = settings
+
+        store.isPro = false
+        await coordinator.proChanged()
+
+        XCTAssertEqual(store.alertSettings.leadHours, 3)
+        XCTAssertNil(store.alertSettings.morningSummaryHour)
+        XCTAssertEqual(store.alertSettings.quietStartHour, 21)
+        XCTAssertEqual(source.bundleCalls, 1, "a Pro change recomputes from stored samples")
+        XCTAssertEqual(notifier.calls.current.count, 2, "and replans the alerts")
+    }
+
+    func testSubscribingKeepsTheStoredChoices() async throws {
+        let coordinator = RefreshCoordinator(source: source, store: store, modelContainer: container, notifier: notifier)
+        var settings = AlertSettings()
+        settings.quietEndHour = 8
+        store.alertSettings = settings
+        store.isPro = true
+        await coordinator.proChanged()
+        XCTAssertEqual(store.alertSettings.leadHours, 3)
+        XCTAssertEqual(store.alertSettings.quietEndHour, 8)
+    }
+}
