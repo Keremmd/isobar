@@ -1,14 +1,19 @@
 # Privacy Policy
 
-Last updated: December 9, 2026
+Last updated: December 11, 2026
 
 Isobar is built to work on your iPhone. The developer does not collect any of your data: there are no accounts, no servers, no analytics and no ads.
 
 ## Location
 
-Isobar uses your location only on your iPhone, rounded to about a kilometre. To get the pressure forecast, it sends that location to Apple Weather (WeatherKit). Apple handles that request under Apple's own privacy policy. Isobar never sends your location anywhere else.
+Isobar rounds your location on your iPhone to an approximate location, accurate to about 1 km (about half a mile). Your precise location never leaves your iPhone. Isobar sends the approximate location to two Apple services:
 
-If you choose a city instead, Isobar uses Apple Maps search to find it.
+- Apple Weather (WeatherKit), to get the pressure forecast for where you are.
+- Apple's Maps services, to look up the name of your place (like "Austin, TX").
+
+If you search for a city instead, the text you type is sent to Apple's Maps services to find it.
+
+Apple handles these requests under Apple's own privacy policy. Isobar does not send your location anywhere else.
 
 ## Headache logs
 

@@ -75,9 +75,14 @@ final class RefreshCoordinator {
     /// Runs one refresh at a time. A call made while one is running waits for it and returns,
     /// except `.locationChanged`, which then runs its own pass for the new location.
     func refresh(reason: Reason) async {
+        await refresh(reason: reason, ownPass: reason == .locationChanged)
+    }
+
+    /// `ownPass`: after waiting for a running refresh, run another one instead of returning.
+    private func refresh(reason: Reason, ownPass: Bool) async {
         if let running = inFlight {
             await running.value
-            guard reason == .locationChanged else { return }
+            guard ownPass else { return }
             while let next = inFlight { await next.value }
         }
         let task = Task {
@@ -284,6 +289,20 @@ final class RefreshCoordinator {
             fields.alertSettings = ProGate.clamp(fields.alertSettings, isPro: fields.isPro)
         }
         await refresh(reason: .recompute)
+    }
+
+    // MARK: Notifications
+
+    /// Asks for notification permission (onboarding, the Settings toggle) and calls `answered`
+    /// as soon as the user answers. On a grant, then plans the alerts again from stored samples:
+    /// anything planned before the grant was dropped by the system, so this runs its own pass
+    /// even when a refresh (say, onboarding's first location) is already running.
+    @discardableResult
+    func requestAlertPermission(answered: @MainActor (Bool) -> Void = { _ in }) async -> Bool {
+        let granted = await notifier.requestAuthorization()
+        answered(granted)
+        if granted { await refresh(reason: .recompute, ownPass: true) }
+        return granted
     }
 
     // MARK: Headaches

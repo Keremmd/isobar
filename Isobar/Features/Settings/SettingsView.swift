@@ -6,7 +6,6 @@ import IsobarCore
 /// and recomputed from stored samples (no forecast call); a new location goes through
 /// `RefreshCoordinator.setLocation`. Pro-only choices show a lock and open the paywall.
 struct SettingsView: View {
-    var notifier: any NotificationScheduling = UNNotificationScheduler()
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -94,7 +93,7 @@ struct SettingsView: View {
     // MARK: Units
 
     private var unitSection: some View {
-        SettingsSection(String(localized: "Units")) {
+        SettingsSection(String(localized: "Units"), id: "units") {
             SettingsPanel {
                 chipRow {
                     ForEach(PressureUnit.allCases, id: \.self) { option in
@@ -111,7 +110,7 @@ struct SettingsView: View {
     // MARK: Alerts
 
     private var alertsSection: some View {
-        SettingsSection(String(localized: "Alerts")) {
+        SettingsSection(String(localized: "Alerts"), id: "alerts") {
             SettingsPanel {
                 Toggle(isOn: Binding(get: { settings.enabled }, set: setAlertsEnabled)) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -146,6 +145,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Heads-up before a drop")
                 .foregroundStyle(Theme.ink)
+                .accessibilityIdentifier("leadTimeTitle")
             chipRow {
                 ForEach(ProGate.leadHourOptions, id: \.self) { hours in
                     let locked = ProGate.isLocked(leadHours: hours, isPro: store.isPro)
@@ -168,9 +168,11 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Quiet hours")
                 .foregroundStyle(Theme.ink)
+                .accessibilityIdentifier("quietTitle")
             Text("No alerts arrive between these times.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryInk)
+                .accessibilityIdentifier("quietDetail")
             adaptiveStack {
                 hourPicker(String(localized: "From"), \.quietStartHour, id: "quietStart")
                 hourPicker(String(localized: "Until"), \.quietEndHour, id: "quietEnd")
@@ -265,7 +267,7 @@ struct SettingsView: View {
     // MARK: Location
 
     private var locationSection: some View {
-        SettingsSection(String(localized: "Location")) {
+        SettingsSection(String(localized: "Location"), id: "location") {
             VStack(alignment: .leading, spacing: 12) {
                 SettingsPanel {
                     HStack(spacing: 12) {
@@ -280,6 +282,7 @@ struct SettingsView: View {
                     .padding(.horizontal, 18)
                     .frame(minHeight: 54)
                     .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("placeName")
                 }
                 if let locationNote { note(locationNote) }
                 adaptiveStack {
@@ -287,10 +290,12 @@ struct SettingsView: View {
                         Label(String(localized: "Current location"), systemImage: "location.fill")
                     }
                     .buttonStyle(QuietButtonStyle())
+                    .accessibilityIdentifier("currentLocation")
                     Button { isSearching.toggle() } label: {
                         Label(String(localized: "Search city"), systemImage: "magnifyingglass")
                     }
                     .buttonStyle(QuietButtonStyle())
+                    .accessibilityIdentifier("searchCity")
                 }
                 .disabled(isLocating)
                 if isSearching {
@@ -305,7 +310,7 @@ struct SettingsView: View {
     // MARK: Subscription
 
     private var subscriptionSection: some View {
-        SettingsSection(String(localized: "Isobar Pro")) {
+        SettingsSection(String(localized: "Isobar Pro"), id: "pro") {
             SettingsPanel {
                 if store.isPro {
                     linkRow(String(localized: "Manage subscription"), symbol: "creditcard", id: "manageSubscription") {
@@ -330,7 +335,7 @@ struct SettingsView: View {
     // MARK: About
 
     private var aboutSection: some View {
-        SettingsSection(String(localized: "About")) {
+        SettingsSection(String(localized: "About"), id: "about") {
             VStack(alignment: .leading, spacing: 14) {
                 SettingsPanel {
                     linkRow(LegalDocument.privacy.title, symbol: "hand.raised", id: "privacy") {
@@ -351,6 +356,7 @@ struct SettingsView: View {
                     build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String))
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryInk)
+                    .accessibilityIdentifier("version")
             }
         }
     }
@@ -432,7 +438,7 @@ struct SettingsView: View {
         save { $0.enabled = enabled }
         guard enabled else { return }
         Task {
-            if await !notifier.requestAuthorization() {
+            if await !coordinator.requestAlertPermission() {
                 alertsNote = String(localized: "Notifications are off for Isobar. Turn them on in the Settings app to get alerts.")
             }
         }

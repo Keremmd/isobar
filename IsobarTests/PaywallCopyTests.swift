@@ -16,6 +16,21 @@ final class PaywallCopyTests: XCTestCase {
         XCTAssertNil(PaywallCopy.trialLine(displayPrice: "$19.99", period: .year, freeTrialDays: nil, eligible: true))
     }
 
+    /// Fails closed: until the App Store has confirmed eligibility, no trial and no trial button.
+    func testTrialLineAndButtonForUnknownIneligibleAndEligible() {
+        let cases: [(eligible: Bool?, line: String?, button: String)] = [
+            (nil, nil, "Subscribe"),
+            (false, nil, "Subscribe"),
+            (true, "7 days free, then $19.99/year", "Start free trial"),
+        ]
+        for c in cases {
+            let line = PaywallCopy.trialLine(displayPrice: "$19.99", period: .year, freeTrialDays: 7, eligible: c.eligible)
+            XCTAssertEqual(line, c.line, "eligible: \(String(describing: c.eligible))")
+            XCTAssertEqual(PaywallCopy.purchaseTitle(showsTrial: line != nil), c.button,
+                           "eligible: \(String(describing: c.eligible))")
+        }
+    }
+
     func testPriceLineAndPeriodNames() {
         XCTAssertEqual(PaywallCopy.priceLine(displayPrice: "$2.99", period: .month), "$2.99/month")
         XCTAssertEqual(PaywallCopy.priceLine(displayPrice: "€21,99", period: .year), "€21,99/year")
@@ -54,5 +69,8 @@ final class PaywallCopyTests: XCTestCase {
 
         let ineligible = store.products.compactMap { PaywallPlan(product: $0, eligibleForTrial: false) }
         XCTAssertEqual(ineligible.map(\.trialLine), [nil, nil])
+        let unknown = store.products.compactMap { PaywallPlan(product: $0, eligibleForTrial: nil) }
+        XCTAssertEqual(unknown.map(\.trialLine), [nil, nil], "unknown eligibility shows no trial")
+        XCTAssertEqual(unknown.map(\.priceLine), ["$19.99/year", "$2.99/month"])
     }
 }

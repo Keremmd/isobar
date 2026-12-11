@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// A titled group of settings.
+/// A titled group of settings. `id` names the title ("section-<id>") for UI tests.
 struct SettingsSection<Content: View>: View {
     let title: String
+    let id: String
     @ViewBuilder let content: Content
 
-    init(_ title: String, @ViewBuilder content: () -> Content) {
+    init(_ title: String, id: String, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.id = id
         self.content = content()
     }
 
@@ -16,6 +18,7 @@ struct SettingsSection<Content: View>: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Theme.secondaryInk)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("section-\(id)")
             content
         }
     }

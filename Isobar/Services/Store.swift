@@ -10,7 +10,9 @@ final class Store {
 
     private(set) var products: [Product] = []
     private(set) var isPro: Bool
-    private(set) var isEligibleForTrial = true
+    /// Whether the App Store will give this account the free trial; nil until it has said so.
+    /// The paywall offers a trial only when this is true: it fails closed.
+    private(set) var isEligibleForTrial: Bool?
     /// The last product load failed (offline, App Store unavailable); `load()` again to retry.
     private(set) var loadFailed = false
 
@@ -27,17 +29,28 @@ final class Store {
 
     func load() async {
         do {
-            let loaded = try await Product.products(for: Self.productIDs)
-            products = loaded.sorted { $0.price > $1.price }
-            loadFailed = products.isEmpty
+            let loaded = try await Product.products(for: Self.productIDs).sorted { $0.price > $1.price }
+            // Products and eligibility are published together, so the paywall never shows the
+            // plans with a trial that hasn't been confirmed.
+            let eligible = await Self.trialEligibility(for: loaded)
+            products = loaded
+            isEligibleForTrial = eligible
         } catch {
             Self.log.error("Product load failed: \(error.localizedDescription, privacy: .public)")
-            loadFailed = products.isEmpty
         }
-        if let group = products.first?.subscription?.subscriptionGroupID {
-            isEligibleForTrial = await Product.SubscriptionInfo.isEligibleForIntroOffer(for: group)
-        }
+        loadFailed = products.isEmpty
         await updateEntitlements()
+    }
+
+    /// Asks the App Store again, for a paywall that appears after a trial may have been used.
+    func refreshTrialEligibility() async {
+        guard !products.isEmpty else { return }
+        isEligibleForTrial = await Self.trialEligibility(for: products)
+    }
+
+    private static func trialEligibility(for products: [Product]) async -> Bool? {
+        guard let group = products.first?.subscription?.subscriptionGroupID else { return nil }
+        return await Product.SubscriptionInfo.isEligibleForIntroOffer(for: group)
     }
 
     enum PurchaseOutcome: Equatable { case purchased, cancelled, pending }

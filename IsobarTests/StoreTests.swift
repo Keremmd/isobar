@@ -48,8 +48,21 @@ final class StoreTests: XCTestCase {
         try await load(store)
         XCTAssertEqual(store.products.count, 2)
         XCTAssertEqual(store.products.first { $0.id == "com.isobar.app.pro.yearly" }?.displayPrice, "$19.99")
-        XCTAssertTrue(store.isEligibleForTrial)
+        XCTAssertEqual(store.isEligibleForTrial, true)
         XCTAssertFalse(store.loadFailed)
+    }
+
+    func testTrialEligibilityIsUnknownUntilLoadedThenRechecked() async throws {
+        let store = Store(snapshots: snapshots)
+        XCTAssertNil(store.isEligibleForTrial, "unknown before the App Store answers")
+        try await load(store)
+        XCTAssertEqual(store.isEligibleForTrial, true)
+        let yearly = try XCTUnwrap(store.products.first { $0.id == "com.isobar.app.pro.yearly" })
+        _ = try await purchase(yearly, with: store)
+        try await StoreKitTestSupport.withTimeout(.seconds(10), "refreshTrialEligibility") {
+            await store.refreshTrialEligibility()
+        }
+        XCTAssertEqual(store.isEligibleForTrial, false, "the trial was used")
     }
 
     func testFailedPurchaseThrowsForThePaywallToShow() async throws {

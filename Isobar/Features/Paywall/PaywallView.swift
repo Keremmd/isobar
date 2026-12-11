@@ -47,6 +47,7 @@ struct PaywallView: View {
                     .foregroundStyle(Theme.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 18)
+                    .accessibilityIdentifier("paywallRenewal")
                 links
                     .padding(.top, 10)
             }
@@ -61,7 +62,10 @@ struct PaywallView: View {
         .onChange(of: store.isPro) { _, isPro in if isPro { close() } }
         .onAppear { Self.log.info("Paywall shown from \(source, privacy: .public)") }
         // The launch-time load may have failed (offline, or the App Store not ready yet).
-        .task { if store.products.isEmpty { await store.load() } }
+        .task {
+            // Every time the paywall appears: load, or re-check the trial (it may have been used).
+            if store.products.isEmpty { await store.load() } else { await store.refreshTrialEligibility() }
+        }
         .presentationDragIndicator(.visible)
     }
 
@@ -102,7 +106,7 @@ struct PaywallView: View {
 
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 18) {
-            ForEach(PaywallCopy.bullets, id: \.title) { bullet in
+            ForEach(Array(PaywallCopy.bullets.enumerated()), id: \.offset) { index, bullet in
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                     Image(systemName: bullet.symbol)
                         .font(.body)
@@ -122,12 +126,14 @@ struct PaywallView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("benefit-\(index + 1)")
             }
             Text(PaywallCopy.learning)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 40)
+                .accessibilityIdentifier("paywallLearning")
         }
     }
 
@@ -242,10 +248,11 @@ struct PaywallView: View {
         .padding(.horizontal, 20)
         .padding(.top, 14)
         .padding(.bottom, 6)
+        // Solid, not a fade: text scrolling under the button is hidden, never shown half-faded
+        // at a contrast nobody can read.
         .background {
-            LinearGradient(stops: [.init(color: Theme.background.opacity(0), location: 0),
-                                   .init(color: Theme.background, location: 0.4)],
-                           startPoint: .top, endPoint: .bottom)
+            Theme.background
+                .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
                 .ignoresSafeArea()
         }
     }

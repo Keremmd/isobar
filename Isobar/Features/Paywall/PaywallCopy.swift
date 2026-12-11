@@ -26,9 +26,10 @@ enum PaywallCopy {
         "\(displayPrice)/\(period.suffix)"
     }
 
-    /// "7 days free, then $19.99/year", only for an eligible user and a free-trial offer.
-    static func trialLine(displayPrice: String, period: BillingPeriod, freeTrialDays: Int?, eligible: Bool) -> String? {
-        guard eligible, let days = freeTrialDays, days > 0 else { return nil }
+    /// "7 days free, then $19.99/year", only for a free-trial offer and a user the App Store has
+    /// confirmed is eligible. Unknown eligibility (nil) shows no trial.
+    static func trialLine(displayPrice: String, period: BillingPeriod, freeTrialDays: Int?, eligible: Bool?) -> String? {
+        guard eligible == true, let days = freeTrialDays, days > 0 else { return nil }
         let price = priceLine(displayPrice: displayPrice, period: period)
         return days == 1
             ? String(localized: "1 day free, then \(price)")
@@ -70,7 +71,7 @@ struct PaywallPlan: Identifiable {
     var id: String { product.id }
 
     /// Nil for a product that is not a monthly or yearly subscription.
-    init?(product: Product, eligibleForTrial: Bool) {
+    init?(product: Product, eligibleForTrial: Bool?) {
         guard let subscription = product.subscription else { return nil }
         let period: BillingPeriod
         switch (subscription.subscriptionPeriod.unit, subscription.subscriptionPeriod.value) {

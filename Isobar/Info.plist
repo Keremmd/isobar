@@ -36,7 +36,7 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Isobar uses your location to get the pressure forecast where you are. It never leaves your iPhone except to ask Apple Weather for the forecast.</string>
+	<string>Isobar uses your approximate location (about 1 km) to get the pressure forecast from Apple Weather and to name your place with Apple Maps. Your precise location never leaves your iPhone.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Isobar reads your iPhone's barometer to show live air pressure.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -58,8 +58,18 @@ final class FakeWeatherSource: WeatherSource {
 
 final class FakeNotifier: NotificationScheduling {
     let calls = Locked<[[PlannedAlert]]>([])
-    func replaceAll(with alerts: [PlannedAlert]) async { calls.withLock { $0.append(alerts) } }
-    func requestAuthorization() async -> Bool { true }
+    /// "replace" and "authorize" in the order they happened.
+    let events = Locked<[String]>([])
+    private let grants: Bool
+    init(grants: Bool = true) { self.grants = grants }
+    func replaceAll(with alerts: [PlannedAlert]) async {
+        calls.withLock { $0.append(alerts) }
+        events.withLock { $0.append("replace") }
+    }
+    func requestAuthorization() async -> Bool {
+        events.withLock { $0.append("authorize") }
+        return grants
+    }
 }
 
 final class TestClock: @unchecked Sendable {
@@ -802,5 +812,66 @@ final class ProChangeTests: XCTestCase {
         await coordinator.proChanged()
         XCTAssertEqual(store.alertSettings.leadHours, 3)
         XCTAssertEqual(store.alertSettings.quietEndHour, 8)
+    }
+}
+
+// MARK: - Notification permission
+
+@MainActor
+final class AlertPermissionTests: XCTestCase {
+    private var dir: URL!
+    private var store: SnapshotStore!
+    private var container: ModelContainer!
+    private var source: FakeWeatherSource!
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("isobar-permission-\(UUID().uuidString)")
+        store = SnapshotStore(directory: dir)
+        container = try SharedModelContainer.make(inMemory: true)
+        source = FakeWeatherSource()
+        store.location = StoredLocation(cell: LocationCell(latitude: 30.27, longitude: -97.74),
+                                        placeName: "Austin, TX", isManual: true)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    func testAGrantReplansTheAlertsWithoutFetching() async throws {
+        let notifier = FakeNotifier(grants: true)
+        let coordinator = RefreshCoordinator(source: source, store: store, modelContainer: container, notifier: notifier)
+        await coordinator.refresh(reason: .userPull)
+        var answer: Bool?
+        let granted = await coordinator.requestAlertPermission { answer = $0 }
+        XCTAssertTrue(granted)
+        XCTAssertEqual(answer, true)
+        XCTAssertEqual(notifier.events.current, ["replace", "authorize", "replace"], "the grant is followed by a replan")
+        XCTAssertEqual(source.bundleCalls, 1, "from stored samples")
+    }
+
+    func testADenialDoesNotReplan() async throws {
+        let notifier = FakeNotifier(grants: false)
+        let coordinator = RefreshCoordinator(source: source, store: store, modelContainer: container, notifier: notifier)
+        await coordinator.refresh(reason: .userPull)
+        var answer: Bool?
+        let granted = await coordinator.requestAlertPermission { answer = $0 }
+        XCTAssertFalse(granted)
+        XCTAssertEqual(answer, false)
+        XCTAssertEqual(notifier.events.current, ["replace", "authorize"])
+    }
+
+    /// Onboarding: the first location's refresh is still running when alerts are allowed.
+    /// Its plan may predate the grant, so the grant still gets a pass of its own.
+    func testAGrantDuringARunningRefreshStillReplansAfterIt() async throws {
+        let notifier = FakeNotifier(grants: true)
+        let coordinator = RefreshCoordinator(source: source, store: store, modelContainer: container, notifier: notifier)
+        source.set { $0.delay = .milliseconds(300) }
+        let first = Task { await coordinator.refresh(reason: .locationChanged) }
+        try await Task.sleep(for: .milliseconds(50))
+        await coordinator.requestAlertPermission()
+        await first.value
+        XCTAssertEqual(notifier.events.current, ["authorize", "replace", "replace"],
+                       "the running refresh's plan, then one made after the grant")
+        XCTAssertEqual(source.bundleCalls, 1)
     }
 }

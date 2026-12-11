@@ -41,11 +41,17 @@ final class LocationService: NSObject {
     }
 
     /// One location fix rounded to a cell, with its place name. Nil without permission or a fix.
+    /// Only the rounded cell (about 1 km) leaves the device: the raw fix is never geocoded.
     func currentCell() async -> (LocationCell, String)? {
         guard isAuthorized, let location = await requestLocation() else { return nil }
         let cell = LocationCell(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
-        let name = await placeName(for: location) ?? String(localized: "Current Location")
+        let name = await placeName(for: cell) ?? String(localized: "Current Location")
         return (cell, name)
+    }
+
+    /// What reverse geocoding sends to Apple's Maps services: the cell's rounded centre.
+    nonisolated static func geocodingLocation(for cell: LocationCell) -> CLLocation {
+        CLLocation(latitude: cell.latitude, longitude: cell.longitude)
     }
 
     /// Cities and addresses matching `query`, named like "Austin, TX".
@@ -80,7 +86,8 @@ final class LocationService: NSObject {
         pending.forEach { $0.resume(returning: location) }
     }
 
-    private func placeName(for location: CLLocation) async -> String? {
+    private func placeName(for cell: LocationCell) async -> String? {
+        let location = Self.geocodingLocation(for: cell)
         if #available(iOS 26, *) {
             guard let request = MKReverseGeocodingRequest(location: location),
                   let item = try? await request.mapItems.first else { return nil }

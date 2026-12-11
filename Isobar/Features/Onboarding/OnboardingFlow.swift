@@ -4,7 +4,6 @@ import IsobarCore
 /// First launch: what Isobar does, which headaches you get, where you are, alerts, then the
 /// paywall. Closing or buying on the paywall dismisses the cover, which ends onboarding.
 struct OnboardingFlow: View {
-    var notifier: any NotificationScheduling = UNNotificationScheduler()
 
     @Environment(RefreshCoordinator.self) private var coordinator
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -77,6 +76,7 @@ struct OnboardingFlow: View {
             hero("gauge.with.dots.needle.33percent")
             title(OnboardingCopy.welcomeTitle, id: "onboardingTitle")
             bodyText(OnboardingCopy.welcomeBody)
+                .accessibilityIdentifier("onboardingBody")
             Text(Disclaimer.text)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryInk)
@@ -184,8 +184,8 @@ struct OnboardingFlow: View {
             case .alerts:
                 primary(String(localized: "Turn on alerts"), id: "turnOnAlerts") {
                     Task {
-                        _ = await notifier.requestAuthorization()
-                        go { $0.advance() }
+                        // Moves on once the user answers; a grant then replans the alerts.
+                        await coordinator.requestAlertPermission { _ in go { $0.advance() } }
                     }
                 }
                 notNow { go { $0.advance() } }
@@ -196,10 +196,10 @@ struct OnboardingFlow: View {
         .padding(.horizontal, 24)
         .padding(.top, 14)
         .padding(.bottom, 6)
+        // Solid, not a fade: text scrolling under the buttons is hidden, never half-faded.
         .background {
-            LinearGradient(stops: [.init(color: Theme.background.opacity(0), location: 0),
-                                   .init(color: Theme.background, location: 0.3)],
-                           startPoint: .top, endPoint: .bottom)
+            Theme.background
+                .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
                 .ignoresSafeArea()
         }
     }

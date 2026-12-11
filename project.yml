@@ -50,7 +50,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.isobar.app.refresh]
-        NSLocationWhenInUseUsageDescription: "Isobar uses your location to get the pressure forecast where you are. It never leaves your iPhone except to ask Apple Weather for the forecast."
+        NSLocationWhenInUseUsageDescription: "Isobar uses your approximate location (about 1 km) to get the pressure forecast from Apple Weather and to name your place with Apple Maps. Your precise location never leaves your iPhone."
         NSMotionUsageDescription: "Isobar reads your iPhone's barometer to show live air pressure."
         CFBundleURLTypes:
           - CFBundleURLName: com.isobar.app
